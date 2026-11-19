@@ -88,11 +88,16 @@ Each cell is a `.tile` → `.tile-inner` → (`.tile-front`, `.tile-back`).
 can't pile up thousands of timeouts and freeze the tab.
 
 ### Reset / load-time reveal
-On first paint the board goes from a blank grid to the full recipe via a
-`releaseReset()` gate: `isResetting` stays true until **every** load-time
-animation has actually settled (`settledTiles.size === totalTiles`), not after
-a guessed duration. This prevents a second cascade (e.g. from a slider tick
-firing mid-load) from double-animating.
+On first paint the board goes from a blank grid to the full recipe via the
+normal `setLines()` cascade. There is no separate "resetting" gate: a slider
+tick that arrives mid-load simply calls `setLines()` again, and any tile still
+mid-flip is cancelled and snapped to the newest character (`set()` →
+`cancel()`), so the board always converges without stacking a second wave.
+
+### Accessibility
+The tile grids are `aria-hidden` because they scramble random characters while
+flipping. Screen readers instead get `#flipboard-summary` (a polite live
+region, built by `spokenSummary()`) and `#quote-summary`.
 
 ## Gap Columns (the "hidden blanks")
 

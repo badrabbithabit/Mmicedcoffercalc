@@ -5,6 +5,35 @@ A **Progressive Web App (PWA)** with a minimal **Swift iOS wrapper** for calcula
 
 The UI is a split-flap (Solari/departures-board) display: the recipe renders on an 11×4 board (DOSE / HOT / ICE / TOTL) with a daily rotating quote on a second 11×4 board. See [DESIGN.md](DESIGN.md) for the flipboard engine details.
 
+## Versioning & updates
+
+GitHub Pages caches `css` and `js` for days, and the service worker adds its
+own cache layer, so a plain deploy used to reach users only after a force
+refresh. Two layers fix that (no build step):
+
+1. **Cache-busting URLs** — `index.html` loads assets as `…?v=X.Y.Z`.
+   Pages serves `index.html` with `no-cache`, so every page load sees the
+   new URLs and fetches fresh JS.
+2. **Live update check** — on load, `app.js` fetches `version.json`
+   (`cache: no-store`, always the server truth) and, if the deployed version
+   differs from the running bundle, shows a "New version available — RELOAD"
+   banner. The reload picks up the new `?v=` tags, so it actually delivers
+   the new build.
+
+The version lives in four synced places: `pwa/version.js` (bundled truth),
+`pwa/version.json` (server truth), the `?v=` tags in `pwa/index.html`, and
+the `CACHE_NAME` in `pwa/sw.js` (so clients re-install the service worker).
+Bump all four at once:
+
+```sh
+node tools/bump-version.mjs       # patch bump (1.0.0 -> 1.0.1)
+node tools/bump-version.mjs 2.0.0 # or set explicitly
+# (or via npm: npm run bump / npm run bump 2.0.0)
+```
+
+Then commit and push — Pages deploys `pwa/` on every push to `main`.
+`node tests.js` fails if the four places ever drift out of sync.
+
 ## Project Structure
 
 ```
@@ -14,13 +43,17 @@ coffee-calculator/
 │   ├── styles.css                # Styling (dark, split-flap theme)
 │   ├── recipe.js                 # Pure logic: ratio math + board lines (UMD, shared with tests)
 │   ├── app.js                    # Split-flap engine + UI wiring
+│   ├── version.js                # APP_VERSION (bundled truth — bump via `npm run bump`)
 │   ├── manifest.json             # PWA install manifest
 │   ├── sw.js                     # Service Worker (offline caching)
-│   ├── version.json              # PWA version marker
+│   ├── version.json              # PWA version marker (server truth)
 │   └── icons/                    # SVG + PNG icons
 ├── ios/                          # Swift/iOS wrapper
 │   ├── CoffeeCalculatorApp.swift # SwiftUI @main entry point
 │   └── ContentView.swift         # UIViewRepresentable wrapping WKWebView
+├── tools/
+│   └── bump-version.mjs          # Bumps the version in all four synced places
+├── package.json                  # npm scripts (test, bump)
 ├── tests.js                      # Node test suite (node tests.js)
 └── README.md                     # This file
 ```
@@ -94,7 +127,7 @@ yellow, unit letter static):
 - `scope: /` — all paths under root
 
 ### Service Worker (`sw.js`)
-- **Install**: Caches all static assets (`index.html`, `styles.css`, `recipe.js`, `app.js`, `manifest.json`)
+- **Install**: Caches all static assets (`index.html`, `styles.css`, `recipe.js`, `app.js`, `version.js`, `manifest.json`)
 - **Activate**: Cleans old caches, claims all clients
 - **Fetch**: Network-first strategy — tries fetch, falls back to cache
 - Bump `CACHE_NAME` on every deploy so clients pick up the new bundle

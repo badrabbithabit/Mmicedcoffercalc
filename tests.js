@@ -1,4 +1,7 @@
 const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const R = require('./pwa/recipe.js');
 const {
   BREW_RATIO,
   ICE_PERCENT,
@@ -7,30 +10,19 @@ const {
   ROWS,
   recipeFor,
   boardLines,
-  wrapQuote
-} = require('./pwa/recipe.js');
+  wrapQuote,
+  justifyLine,
+  centerLine,
+  spokenSummary,
+  QUOTES,
+  dayOfYear,
+  quoteOfToday
+} = R;
 
-// Mirror of the board layout in app.js (makeBoard/formatLines): same
-// COLS/ROWS/GAP_COLS/STATIC_CHARS, same justify algorithm. Asserting
-// the board lines through this layout catches grid-shape bugs.
-const GAP_COLS = new Set([4, 6]);
-function formatLine(line) {
-  const chars = Array.from(line);
-  const spIdx = chars.indexOf(' ');
-  if (spIdx > 0) {
-    const label = chars.slice(0, spIdx);
-    const emoji = chars.slice(spIdx + 1, spIdx + 2);
-    const value = chars.slice(spIdx + 2);
-    const labelPad = Math.max(0, 5 - label.length);
-    const valuePad = Math.max(0, 5 - value.length); // cols 7..11, unit on col 10
-    return label
-      .concat(Array(labelPad).fill(' '), emoji, Array(valuePad).fill(' '), value);
-  }
-  const pad = Math.max(0, COLS - chars.length);
-  return chars.concat(Array(pad).fill(' '));
-}
+// Layout comes from recipe.js, the same functions app.js renders with.
+const GAP_COLS = new Set(R.GAP_COLS);
 function layoutLine(line) {
-  return formatLine(line)
+  return justifyLine(line)
     .map((ch, c) => (GAP_COLS.has(c) ? '·' : ch))
     .join('');
 }
@@ -152,6 +144,101 @@ test('long quote → truncated with ellipsis on final line', () => {
   assert.strictEqual(lines.length, ROWS);
   assert.strictEqual(lines[ROWS - 1].slice(-1), '…');
   for (const l of lines) assert.ok(l.length <= COLS);
+});
+
+test('layout: every board line is exactly 11 cells, gap columns blank', () => {
+  for (const g of [15, 22, 30, 45, 60]) {
+    for (const line of boardLines(g)) {
+      const cells = justifyLine(line);
+      assert.strictEqual(cells.length, COLS, line);
+      for (const c of R.GAP_COLS) assert.strictEqual(cells[c], ' ', `gap col ${c} in "${line}"`);
+      assert.ok(/[G㎖]$/.test(cells[10]), `unit must land on col 11 for "${line}"`);
+    }
+  }
+});
+
+test('centerLine centres and clips to the grid', () => {
+  assert.strictEqual(centerLine('AB', 6).join(''), '  AB  ');
+  assert.strictEqual(centerLine('ABCDEFGHIJKLMNO').length, COLS);
+});
+
+test('wrapQuote hard-splits a word longer than the board', () => {
+  const lines = wrapQuote('Never underestimate a cup');
+  assert.deepStrictEqual(lines, ['NEVER', 'UNDERESTIM-', 'ATE A CUP', ' ']);
+});
+
+console.log('quotes — every daily quote fits the board');
+
+test('all quotes fit 11×4 with no truncation and no overlong line', () => {
+  assert.ok(QUOTES.length > 0);
+  for (const q of QUOTES) {
+    const lines = wrapQuote(q.text);
+    assert.strictEqual(lines.length, ROWS, q.text);
+    for (const l of lines) assert.ok(l.length <= COLS, `line too wide in "${q.text}": ${l}`);
+    assert.ok(!lines.join('').includes('…'), `truncated: ${q.text}`);
+  }
+});
+
+test('no duplicate quotes', () => {
+  const texts = QUOTES.map(q => q.text.toLowerCase());
+  assert.strictEqual(new Set(texts).size, texts.length);
+});
+
+test('dayOfYear rolls over at local midnight, even right after a DST change', () => {
+  assert.strictEqual(dayOfYear(new Date(2026, 0, 1, 0, 0)), 1);
+  assert.strictEqual(dayOfYear(new Date(2026, 11, 31, 23, 59)), 365);
+  // 00:30 and 23:30 on the same date must agree (any timezone, incl. DST days).
+  for (const [m, d] of [[2, 8], [2, 9], [2, 10], [10, 1], [10, 2], [10, 3]]) {
+    assert.strictEqual(dayOfYear(new Date(2026, m, d, 0, 30)), dayOfYear(new Date(2026, m, d, 23, 30)));
+    assert.strictEqual(dayOfYear(new Date(2026, m, d + 1, 0, 30)), dayOfYear(new Date(2026, m, d, 23, 30)) + 1);
+  }
+  assert.ok(QUOTES.includes(quoteOfToday(new Date(2026, 5, 15))));
+});
+
+test('spokenSummary reads the recipe in words', () => {
+  assert.strictEqual(spokenSummary(30),
+    'Dose 30 grams. Hot water 270 milliliters. Ice 180 grams. Total 450 milliliters.');
+});
+
+// ── Release hygiene ─────────────────────────────────────────────
+// The version must stay in sync across the four shipped places, or
+// update detection / cache-busting breaks silently.
+const readPwa = f => fs.readFileSync(path.join(__dirname, 'pwa', f), 'utf8');
+const vJs = readPwa('version.js').match(/APP_VERSION\s*=\s*'([^']+)'/)?.[1] || '';
+const vJson = JSON.parse(readPwa('version.json')).version || '';
+const vHtml = [...readPwa('index.html').matchAll(/\?v=([^\s"']+)/g)].map(m => m[1]);
+const vSw = readPwa('sw.js').match(/CACHE_NAME\s*=\s*'([^']+)'/)?.[1] || '';
+
+console.log('release hygiene — version in sync across the shipped files');
+
+test('version in pwa/version.js is valid semver', () => {
+  assert.match(vJs, /^\d+\.\d+\.\d+$/, `pwa/version.js: got "${vJs}"`);
+});
+
+test('pwa/version.json .version matches version.js', () => {
+  assert.strictEqual(vJson, vJs);
+});
+
+test('index.html ?v= cache-busters match version.js (at least 4 tags)', () => {
+  assert.ok(vHtml.length >= 4, `expected at least 4 ?v= tags, found ${vHtml.length}`);
+  for (const v of vHtml) assert.strictEqual(v, vJs);
+});
+
+test('sw.js CACHE_NAME is exactly coffee-ratio-v<version>', () => {
+  assert.strictEqual(vSw, `coffee-ratio-v${vJs}`);
+});
+
+test('sw.js precaches every local css/js file index.html loads', () => {
+  const swSrc = readPwa('sw.js');
+  const listed = [...swSrc.match(/ASSETS_TO_CACHE\s*=\s*\[([\s\S]*?)\]/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  const html = readPwa('index.html');
+  const used = [...html.matchAll(/(?:src|href)="([^"?]+\.(?:js|css))(?:\?[^"]*)?"/g)].map(m => m[1]);
+  assert.ok(used.length >= 4);
+  for (const f of used) assert.ok(listed.includes(f), `${f} is loaded by index.html but not precached`);
+});
+
+test('sw.js matches cached files ignoring ?v= (offline fallback)', () => {
+  assert.match(readPwa('sw.js'), /ignoreSearch:\s*true/);
 });
 
 console.log(`\nAll ${passed} tests passed!`);

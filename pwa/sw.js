@@ -2,7 +2,7 @@
  * Coffee Ratio Calculator — sw.js (Service Worker)
  *
  * Lifecycle: install → activate → fetch
- * Strategy: Cache-first on install, network-first on fetch, cache fallback.
+ * Strategy: precache on install, network-first on fetch, cache fallback.
  *
  * ── Install Event ──────────────────────────────────────────────
  * Opens the cache with name CACHE_NAME and pre-caches all static
@@ -22,12 +22,13 @@
  *      (so subsequent offline loads get fresh content)
  */
 
-const CACHE_NAME = 'coffee-ratio-v17';
+const CACHE_NAME = 'coffee-ratio-v1.0.1';
 const ASSETS_TO_CACHE = [
   'index.html',
   'styles.css',
   'recipe.js',
   'app.js',
+  'version.js',
   'manifest.json',
 ];
 
@@ -35,7 +36,9 @@ const ASSETS_TO_CACHE = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE);
+      // cache:'reload' bypasses the HTTP cache so a new version never
+      // precaches stale CSS/JS that GitHub Pages is still serving.
+      return cache.addAll(ASSETS_TO_CACHE.map((url) => new Request(url, { cache: 'reload' })));
     })
   );
   self.skipWaiting();
@@ -62,14 +65,23 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        const responseClone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, responseClone);
-        });
+        // Only cache complete, same-origin successes (not 404s or 206s).
+        if (response.status === 200 && response.type === 'basic') {
+          const responseClone = response.clone();
+          caches.open(CACHE_NAME)
+            .then((cache) => cache.put(event.request, responseClone))
+            .catch(() => { /* cache full or unavailable — ignore */ });
+        }
         return response;
       })
-      .catch(() => {
-        return caches.match(event.request).then(response => response || new Response('Offline'));
-      })
+      .catch(() =>
+        // index.html loads assets as "file?v=X.Y.Z" but the precache holds
+        // the bare names, so match ignoring the query string.
+        caches.match(event.request, { ignoreSearch: true }).then((cached) =>
+          cached ||
+          (event.request.mode === 'navigate' ? caches.match('index.html') : null) ||
+          new Response('Offline', { status: 503, statusText: 'Offline' })
+        )
+      )
   );
 });

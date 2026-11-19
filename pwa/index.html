@@ -3,7 +3,8 @@
   Coffee Ratio Calculator — index.html (Split-flap flipboard, iPhone Air)
 
   ── ID Map ──────────────────────────────────────────────────────
-    flipboard / tile-grid   → split-flap board (top area)
+    flipboard / tile-grid   → split-flap board (top area; grid is aria-hidden)
+    flipboard-summary       → sr-only live text read by screen readers
     quote-board / quote-grid → daily quote board (second board, below)
     grounds-display     → current grounds value (bottom card)
    grounds-slider      → grounds input (15-60g) — the only user input
@@ -22,7 +23,7 @@
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="manifest" href="manifest.json">
   <title>BRH Brewhouse</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=1.0.1">
 </head>
 <body>
   <div class="app">
@@ -36,18 +37,20 @@
 
       <!-- SPLIT-FLAP FLIPBOARD — all outputs -->
       <main class="flipboard-zone">
-        <div class="board" id="flipboard" role="status" aria-live="polite" aria-label="Coffee recipe outputs">
-          <div class="tile-grid" id="tile-grid"></div>
+        <div class="board" id="flipboard">
+          <div class="tile-grid" id="tile-grid" aria-hidden="true"></div>
         </div>
+        <p class="sr-only" id="flipboard-summary" role="status" aria-live="polite"></p>
       </main>
     </div>
 
     <!-- PANEL 2 — daily quote, in its own lighter-black box -->
     <div class="panel panel-quote">
       <section class="quote-zone" aria-label="Coffee quote of the day">
-        <div class="board board-quote" id="quote-board" role="status" aria-live="polite">
-          <div class="tile-grid" id="quote-grid"></div>
+        <div class="board board-quote" id="quote-board">
+          <div class="tile-grid" id="quote-grid" aria-hidden="true"></div>
         </div>
+        <p class="sr-only" id="quote-summary"></p>
         <p class="quote-source" id="quote-source" aria-live="polite"></p>
       </section>
     </div>
@@ -88,7 +91,14 @@
 
   </div>
 
-  <script src="recipe.js"></script>
-  <script src="app.js"></script>
+  <script src="version.js?v=1.0.1"></script>
+  <script src="recipe.js?v=1.0.1"></script>
+  <script src="app.js?v=1.0.1"></script>
+
+  <!-- Update-available banner (filled by the update check in app.js) -->
+  <div id="update-banner" class="update-banner" hidden>
+    <span id="update-banner-text">New version available.</span>
+    <button id="btn-update-reload" class="update-reload">RELOAD</button>
+  </div>
 </body>
 </html>
