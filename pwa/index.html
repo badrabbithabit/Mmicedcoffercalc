@@ -17,13 +17,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#000000" id="theme-color-meta">
   <meta name="description" content="Coffee ratio calculator for Japanese iced coffee">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="manifest" href="manifest.json">
   <title>BRH Brewhouse</title>
-  <link rel="stylesheet" href="styles.css?v=1.0.1">
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('brh-theme') === 'ep-bc1') {
+          document.documentElement.dataset.theme = 'ep-bc1';
+          var meta = document.getElementById('theme-color-meta');
+          if (meta) meta.setAttribute('content', '#d4d4d0');
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css?v=1.1.0">
 </head>
 <body>
   <div class="app">
@@ -31,8 +42,15 @@
     <!-- PANEL 1 — brand + recipe flipboard, in a lighter-black box -->
     <div class="panel panel-top">
       <header class="brand" role="banner">
-        <span class="brand-name">BRH</span>
-        <span class="brand-sub">Brewhouse</span>
+        <div class="brand-title">
+          <span class="bc1-spindle" id="bc1-spindle" aria-hidden="true"></span>
+          <span class="brand-name">BRH</span>
+          <span class="brand-sub">Brewhouse</span>
+        </div>
+        <div class="theme-switch" role="group" aria-label="Visual theme">
+          <button type="button" class="theme-btn" data-theme-choice="split-flap" aria-pressed="true">FLAP</button>
+          <button type="button" class="theme-btn" data-theme-choice="ep-bc1" aria-pressed="false">BC-1</button>
+        </div>
       </header>
 
       <!-- SPLIT-FLAP FLIPBOARD — all outputs -->
@@ -91,9 +109,10 @@
 
   </div>
 
-  <script src="version.js?v=1.0.1"></script>
-  <script src="recipe.js?v=1.0.1"></script>
-  <script src="app.js?v=1.0.1"></script>
+  <script src="version.js?v=1.1.0"></script>
+  <script src="recipe.js?v=1.1.0"></script>
+  <script src="themes.js?v=1.1.0"></script>
+  <script src="app.js?v=1.1.0"></script>
 
   <!-- Update-available banner (filled by the update check in app.js) -->
   <div id="update-banner" class="update-banner" hidden>

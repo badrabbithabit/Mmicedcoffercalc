@@ -167,13 +167,19 @@ layer isn't unit-tested; verify the boards by hand in the browser.
 
 ```
 pwa/
-  index.html    — two boards + slider; aria-live on the quote
-  app.js        — board/tile engine, formatLines, wrapQuote, quote rotation
-  styles.css    — tile 3D, sizing clamps, .tile--blank, static-glyph
+  index.html    — two boards + slider + FLAP/BC-1 theme toggle
+  themes.js     — theme registry (split-flap, ep-bc1) & VU bar math (UMD)
+  app.js        — board/tile engine, theme switching, quote rotation
+  styles.css    — split-flap 3D tiles, EP/BC-1 hardware LED theme, sizing clamps
   sw.js         — cache strategy (bump CACHE_NAME every push)
   manifest.json — PWA manifest
 tests.js        — Node logic tests
 ```
+
+## Themes (`split-flap` & `ep-bc1`)
+
+- **`split-flap` (default)**: Changi Airport departures-board housing (`#3a3a3e` grey panels on `#000` background), 3D hinge split-flap tiles with rainbow scramble, and stacked 2-block corner accents.
+- **`ep-bc1`**: Inspired by Teenage Engineering's Broadcast Series EP/BC-1 CD player — matte industrial grey plastic chassis (`#d4d4d0` / `#dfdfd9`), recessed smoked-black acrylic LED display (`#0c090a`) with glowing crimson-red characters and scan-flicker transitions, dual 6-bar digital VU meters tracking grounds dose (`vuLevelFor()`), signal-orange (`#ff4800`) hardware fader and toggle, and an exposed disc-spindle emblem that spins on recipe updates. Selection persists in `localStorage` under `brh-theme`.
 
 ## Open Considerations
 

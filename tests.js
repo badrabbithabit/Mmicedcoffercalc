@@ -2,6 +2,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const R = require('./pwa/recipe.js');
+const T = require('./pwa/themes.js');
 const {
   BREW_RATIO,
   ICE_PERCENT,
@@ -18,6 +19,15 @@ const {
   dayOfYear,
   quoteOfToday
 } = R;
+const {
+  STORAGE_KEY,
+  DEFAULT_THEME,
+  VU_BARS,
+  THEMES,
+  resolveTheme,
+  getTheme,
+  vuLevelFor
+} = T;
 
 // Layout comes from recipe.js, the same functions app.js renders with.
 const GAP_COLS = new Set(R.GAP_COLS);
@@ -198,6 +208,57 @@ test('dayOfYear rolls over at local midnight, even right after a DST change', ()
 test('spokenSummary reads the recipe in words', () => {
   assert.strictEqual(spokenSummary(30),
     'Dose 30 grams. Hot water 270 milliliters. Ice 180 grams. Total 450 milliliters.');
+});
+
+console.log('themes.js — theme registry & VU meter mapping');
+
+test('THEMES registers split-flap (default) and ep-bc1', () => {
+  const ids = THEMES.map(t => t.id);
+  assert.strictEqual(DEFAULT_THEME, 'split-flap');
+  assert.ok(ids.includes('split-flap'));
+  assert.ok(ids.includes('ep-bc1'));
+  assert.strictEqual(STORAGE_KEY, 'brh-theme');
+  assert.strictEqual(VU_BARS, 6);
+});
+
+test('resolveTheme accepts known ids and falls back to DEFAULT_THEME', () => {
+  assert.strictEqual(resolveTheme('split-flap'), 'split-flap');
+  assert.strictEqual(resolveTheme('ep-bc1'), 'ep-bc1');
+  assert.strictEqual(resolveTheme('unknown'), DEFAULT_THEME);
+  assert.strictEqual(resolveTheme(''), DEFAULT_THEME);
+  assert.strictEqual(resolveTheme(null), DEFAULT_THEME);
+  assert.strictEqual(resolveTheme(undefined), DEFAULT_THEME);
+});
+
+test('getTheme returns valid metadata for every theme', () => {
+  for (const t of THEMES) {
+    const resolved = getTheme(t.id);
+    assert.strictEqual(resolved.id, t.id);
+    assert.match(resolved.themeColor, /^#[0-9a-fA-F]{6}$/);
+    assert.ok(resolved.scrambleMode === 'split-flap' || resolved.scrambleMode === 'led');
+    assert.ok(Array.isArray(resolved.scrambleColors) && resolved.scrambleColors.length > 0);
+    assert.ok(Array.isArray(resolved.accentColors) && resolved.accentColors.length > 0);
+  }
+});
+
+test('vuLevelFor maps grounds 15..60 to 1..6 and handles out-of-range / invalid', () => {
+  assert.strictEqual(vuLevelFor(15), 1);
+  assert.strictEqual(vuLevelFor(30), 3);
+  assert.strictEqual(vuLevelFor(60), 6);
+  assert.strictEqual(vuLevelFor(5), 1);
+  assert.strictEqual(vuLevelFor(90), 6);
+  for (const bad of [0, -5, NaN, undefined]) {
+    assert.strictEqual(vuLevelFor(bad), 0);
+  }
+});
+
+test('index.html exposes theme switcher buttons and styles.css defines ep-bc1', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'pwa', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, 'pwa', 'styles.css'), 'utf8');
+  for (const t of THEMES) {
+    assert.ok(html.includes(`data-theme-choice="${t.id}"`), `missing toggle for ${t.id}`);
+  }
+  assert.ok(css.includes('data-theme="ep-bc1"'), 'missing ep-bc1 theme CSS');
 });
 
 // ── Release hygiene ─────────────────────────────────────────────

@@ -39,10 +39,11 @@ Then commit and push — Pages deploys `pwa/` on every push to `main`.
 ```
 coffee-calculator/
 ├── pwa/                          # PWA — the heart of the app
-│   ├── index.html                # Entry point
-│   ├── styles.css                # Styling (dark, split-flap theme)
+│   ├── index.html                # Entry point (with FLAP / BC-1 theme toggle)
+│   ├── styles.css                # Styling (split-flap + Teenage Engineering EP/BC-1 theme)
 │   ├── recipe.js                 # Pure logic: ratio math + board lines (UMD, shared with tests)
-│   ├── app.js                    # Split-flap engine + UI wiring
+│   ├── themes.js                 # Theme registry & VU meter mapping (UMD, shared with tests)
+│   ├── app.js                    # Split-flap / LED engine, theme persistence & UI wiring
 │   ├── version.js                # APP_VERSION (bundled truth — bump via `npm run bump`)
 │   ├── manifest.json             # PWA install manifest
 │   ├── sw.js                     # Service Worker (offline caching)

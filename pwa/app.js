@@ -14,17 +14,22 @@
 (() => {
   'use strict';
 
-  // ── Shared pure logic (recipe.js) ────────────────────────────
+  // ── Shared pure logic (recipe.js & themes.js) ─────────────────
   const {
     recipeFor, boardLines, wrapQuote, justifyLine, centerLine, spokenSummary, quoteOfToday,
     COLS, ROWS, GAP_COLS, STATIC_CHARS
   } = window.Recipe;
+  const {
+    STORAGE_KEY, VU_BARS, resolveTheme, getTheme, vuLevelFor
+  } = window.Themes;
 
-  // ── Split-flap display constants (flipoff-inspired) ───────────
+  // ── Split-flap & LED display constants ───────────────────────
   const FLIP_DURATION = 260;
   const STAGGER_DELAY = 22;
   const SCRAMBLE_INTERVAL = 70;
   const SCRAMBLES_PER_FLIP = 9;
+  const LED_SCRAMBLE_INTERVAL = 45;
+  const LED_SCRAMBLES_PER_FLIP = 6;
   const CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.·-: ";
 
   // Row glyphs (emoji) are STATIC tiles — no flip/scramble — so they
@@ -36,13 +41,13 @@
   const EMOJI_ONLY = new Set(STATIC_CHARS.filter((c) => c !== UNIT_CHAR));
   const isEmojiChar = (ch) => EMOJI_ONLY.has(ch);
   const isStaticChar = (ch) => STATIC_SET.has(ch);
-  const EMOJI_YELLOW = '#FFCC00';
-  const SCRAMBLE_COLORS = ['#00AAFF', '#00FFCC', '#AA00FF', '#FF2D00', '#FFCC00', '#FFFFFF'];
-  const ACCENT_COLORS = ['#00FF7F', '#FF4D00', '#AA00FF', '#00AAFF', '#00FFCC'];
   const MAX_QUEUED_FLIPS = 48;
 
   const prefersReducedMotion =
     window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let currentThemeId = resolveTheme(document.documentElement.dataset.theme);
+  let currentGrounds = 30;
 
   // ── Animation queue cap ──────────────────────────────────────
   // Counts every tile animation that is queued or running
@@ -104,6 +109,7 @@
         inner.style.transition = '';
         inner.style.transform = '';
         front.style.backgroundColor = '';
+        frontSpan.style.color = '';
         backSpan.textContent = '';
       },
 
@@ -115,15 +121,15 @@
         frontSpan.textContent = blank ? '' : char;
         backSpan.textContent = '';
         front.style.backgroundColor = '';
-        // cancel() does not reset text color — a tile interrupted mid-
-        // scramble can still carry a scramble text color.
+        // cancel() resets text color, but clear again so static/emoji classes win.
+        frontSpan.style.color = '';
         const staticGlyph = isStaticChar(char);
-        frontSpan.style.color = isEmojiChar(char) ? EMOJI_YELLOW : '';
+        front.classList.toggle('tile-emoji', isEmojiChar(char));
         front.classList.toggle('static-glyph', staticGlyph);
         el.classList.toggle('tile--blank', blank);
       },
 
-      // Animate to a new character: staggered scramble + flip settle.
+      // Animate to a new character: staggered scramble + flip settle (or LED flicker).
       // Returns true if the flip was started, false if the board
       // already has MAX_QUEUED_FLIPS in flight and this one was skipped.
       scrambleTo(target, delay) {
@@ -142,8 +148,9 @@
           const blank = isGapCol && target === ' ';
           frontSpan.textContent = blank ? '' : target;
           front.style.backgroundColor = '';
+          frontSpan.style.color = '';
           const staticGlyph = isStaticChar(target);
-          frontSpan.style.color = isEmojiChar(target) ? EMOJI_YELLOW : '';
+          front.classList.toggle('tile-emoji', isEmojiChar(target));
           front.classList.toggle('static-glyph', staticGlyph);
           el.classList.toggle('tile--blank', blank);
           currentChar = target;
@@ -162,12 +169,32 @@
         };
 
         trackTimer(setTimeout(() => {
+          const theme = getTheme(currentThemeId);
           el.classList.add('scrambling');
           let count = 0;
+
+          if (theme.scrambleMode === 'led') {
+            front.classList.remove('tile-emoji', 'static-glyph');
+            el.classList.remove('tile--blank');
+            scrambleTimer = setInterval(() => {
+              const randChar = CHARSET[Math.floor(Math.random() * CHARSET.length)];
+              frontSpan.textContent = randChar === ' ' ? '' : randChar;
+              frontSpan.style.color = theme.scrambleColors[count % theme.scrambleColors.length];
+              count++;
+              if (count >= LED_SCRAMBLES_PER_FLIP) {
+                clearScramble();
+                commit();
+                el.classList.remove('scrambling');
+                finish();
+              }
+            }, LED_SCRAMBLE_INTERVAL);
+            return;
+          }
+
           scrambleTimer = setInterval(() => {
             const randChar = CHARSET[Math.floor(Math.random() * CHARSET.length)];
             frontSpan.textContent = randChar === ' ' ? '' : randChar;
-            const color = SCRAMBLE_COLORS[count % SCRAMBLE_COLORS.length];
+            const color = theme.scrambleColors[count % theme.scrambleColors.length];
             front.style.backgroundColor = color;
             frontSpan.style.color = (color === '#FFFFFF' || color === '#FFCC00') ? '#111' : '';
             count++;
@@ -197,7 +224,7 @@
   }
 
   // ── Boards: grid of tiles + transition orchestration ─────────
-  function makeBoard(zoneEl, gridEl, cols, rows, accentIndexStart, justify, gapCols = null) {
+  function makeBoard(zoneEl, gridEl, cols, rows, accentIndexStart, justify, gapCols = null, initialVu = 3) {
     gridEl.style.setProperty('--grid-cols', cols);
     gridEl.style.setProperty('--grid-rows', rows);
 
@@ -219,22 +246,40 @@
     }
 
     let accentIndex = accentIndexStart;
-    const accentEls = [];
-    for (const side of ['accent-bar-left', 'accent-bar-right']) {
+    let vuLevel = initialVu;
+    const leftBars = [];
+    const rightBars = [];
+    for (const [side, bucket] of [['accent-bar-left', leftBars], ['accent-bar-right', rightBars]]) {
       const bar = document.createElement('div');
       bar.className = 'accent-bar ' + side;
-      const segA = document.createElement('div');
-      segA.className = 'accent-segment';
-      const segB = document.createElement('div');
-      segB.className = 'accent-segment';
-      bar.appendChild(segA);
-      bar.appendChild(segB);
+      for (let i = 0; i < VU_BARS; i++) {
+        const seg = document.createElement('div');
+        seg.className = 'accent-segment';
+        bar.appendChild(seg);
+        bucket.push(seg);
+      }
       zoneEl.appendChild(bar);
-      accentEls.push(segA, segB);
     }
     const paintAccents = () => {
-      const color = ACCENT_COLORS[accentIndex % ACCENT_COLORS.length];
-      accentEls.forEach(seg => { seg.style.backgroundColor = color; });
+      if (currentThemeId === 'ep-bc1') {
+        for (const bucket of [leftBars, rightBars]) {
+          bucket.forEach((seg, i) => {
+            seg.style.backgroundColor = '';
+            const lit = i < vuLevel;
+            seg.classList.toggle('is-lit', lit);
+            seg.classList.toggle('is-peak', lit && i >= VU_BARS - 2);
+          });
+        }
+        return;
+      }
+      const colors = getTheme('split-flap').accentColors;
+      const color = colors[accentIndex % colors.length];
+      for (const bucket of [leftBars, rightBars]) {
+        bucket.forEach((seg) => {
+          seg.classList.remove('is-lit', 'is-peak');
+          seg.style.backgroundColor = color;
+        });
+      }
     };
     paintAccents();
 
@@ -276,8 +321,40 @@
       paintAccents();
     };
 
-    return { setLines, rows };
+    const setVuLevel = (level) => {
+      vuLevel = level;
+      if (currentThemeId === 'ep-bc1') paintAccents();
+    };
+
+    const syncTheme = () => {
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          tiles[r][c].set(displayedGrid[r][c]);
+        }
+      }
+      paintAccents();
+    };
+
+    return { setLines, setVuLevel, syncTheme, rows };
   }
+
+  // ── DOM refs ─────────────────────────────────────────────────
+  const groundsSlider = document.getElementById('grounds-slider');
+  const groundsDisplay = document.getElementById('grounds-display');
+  const warningEl = document.getElementById('warning');
+  const warningText = document.getElementById('warning-text');
+  const quoteSourceEl = document.getElementById('quote-source');
+  const spindleEl = document.getElementById('bc1-spindle');
+  const themeColorMeta = document.getElementById('theme-color-meta');
+  const themeBtns = Array.from(document.querySelectorAll('.theme-btn[data-theme-choice]'));
+  // Screen-reader text. The tile grids are aria-hidden (they scramble
+  // random characters while flipping), so these carry the real content.
+  const boardSummaryEl = document.getElementById('flipboard-summary');
+  const quoteSummaryEl = document.getElementById('quote-summary');
+
+  currentGrounds = parseInt(groundsSlider.value, 10) || 30;
+  const SLIDER_MIN = parseInt(groundsSlider.min, 10) || 15;
+  const SLIDER_MAX = parseInt(groundsSlider.max, 10) || 60;
 
   const board = makeBoard(
     document.getElementById('flipboard'),
@@ -286,7 +363,8 @@
     ROWS,
     0,
     'justify',
-    new Set(GAP_COLS)
+    new Set(GAP_COLS),
+    vuLevelFor(currentGrounds)
   );
 
   const quoteBoard = makeBoard(
@@ -294,37 +372,79 @@
     document.getElementById('quote-grid'),
     COLS,
     ROWS,
-    ACCENT_COLORS.length // offset so accent colors differ from the main board
+    getTheme('split-flap').accentColors.length, // offset so accent colors differ from the main board
+    'center',
+    null,
+    3
   );
   const setBoard = (lines) => board.setLines(lines);
   const setQuoteBoard = (lines) => quoteBoard.setLines(lines);
 
-  const quoteSourceEl = document.getElementById('quote-source');
   const setQuoteSource = (source) => {
     if (!quoteSourceEl) return;
     const s = (source || '').trim();
     quoteSourceEl.textContent = s ? `— ${s}` : '';
   };
 
-  // ── DOM refs ─────────────────────────────────────────────────
-  const groundsSlider = document.getElementById('grounds-slider');
-  const groundsDisplay = document.getElementById('grounds-display');
-  const warningEl = document.getElementById('warning');
-  const warningText = document.getElementById('warning-text');
-  // Screen-reader text. The tile grids are aria-hidden (they scramble
-  // random characters while flipping), so these carry the real content.
-  const boardSummaryEl = document.getElementById('flipboard-summary');
-  const quoteSummaryEl = document.getElementById('quote-summary');
+  let spindleTimer = null;
+  function pulseSpindle() {
+    if (!spindleEl || prefersReducedMotion || currentThemeId !== 'ep-bc1') return;
+    if (spindleTimer) clearTimeout(spindleTimer);
+    spindleEl.classList.remove('is-spinning');
+    void spindleEl.offsetWidth;
+    spindleEl.classList.add('is-spinning');
+    spindleTimer = setTimeout(() => {
+      spindleEl.classList.remove('is-spinning');
+      spindleTimer = null;
+    }, 750);
+  }
+
+  function updateSliderTrack(grounds) {
+    const pct = Math.max(0, Math.min(100, ((grounds - SLIDER_MIN) / (SLIDER_MAX - SLIDER_MIN)) * 100));
+    groundsSlider.style.setProperty('--slider-pct', `${pct}%`);
+  }
+
+  function readSavedTheme() {
+    try {
+      return localStorage.getItem(STORAGE_KEY);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function setTheme(themeId, { persist = true, pulse = false } = {}) {
+    const id = resolveTheme(themeId);
+    const theme = getTheme(id);
+    currentThemeId = id;
+    document.documentElement.dataset.theme = id;
+    if (themeColorMeta) themeColorMeta.setAttribute('content', theme.themeColor);
+    themeBtns.forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.themeChoice === id));
+    });
+    if (persist) {
+      try {
+        localStorage.setItem(STORAGE_KEY, id);
+      } catch (_) {}
+    }
+    board.setVuLevel(vuLevelFor(currentGrounds));
+    board.syncTheme();
+    quoteBoard.syncTheme();
+    if (pulse) pulseSpindle();
+  }
 
   // ── Core calculation ─────────────────────────────────────────
   function applyRecipe(grounds) {
     setBoard(boardLines(grounds));
     if (boardSummaryEl) boardSummaryEl.textContent = spokenSummary(grounds);
+    pulseSpindle();
   }
 
   let boardDebounce = null;
   function calculate() {
     const grounds = parseInt(groundsSlider.value, 10);
+    currentGrounds = Number.isFinite(grounds) ? grounds : 30;
+    updateSliderTrack(currentGrounds);
+    board.setVuLevel(vuLevelFor(grounds));
 
     // Update the plain controls instantly.
     const r = recipeFor(grounds);
@@ -357,6 +477,9 @@
   // over to the newest target.
   function runResetAnimation() {
     const grounds = parseInt(groundsSlider.value, 10) || 30;
+    currentGrounds = grounds;
+    updateSliderTrack(grounds);
+    board.setVuLevel(vuLevelFor(grounds));
     const today = quoteOfToday();
     setQuoteSource(today.source);
     applyRecipe(grounds);
@@ -387,7 +510,14 @@
   checkForUpdate();
 
   // ── Wiring ───────────────────────────────────────────────────
+  themeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setTheme(btn.dataset.themeChoice, { persist: true, pulse: true });
+    });
+  });
   groundsSlider.addEventListener('input', calculate);
   groundsSlider.addEventListener('change', flushBoard);
+  setTheme(readSavedTheme() || document.documentElement.dataset.theme, { persist: false, pulse: false });
+  updateSliderTrack(currentGrounds);
   runResetAnimation();
 })();
