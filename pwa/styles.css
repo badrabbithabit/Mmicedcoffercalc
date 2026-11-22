@@ -539,24 +539,24 @@ html[data-theme="ep-bc1"] .bc1-spindle {
   display: inline-block;
   align-self: center;
   flex: 0 0 auto;
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   position: relative;
   background:
-    radial-gradient(circle, #ff4800 0 2px, #1e1e20 2.5px 5px, #8c8c88 5.5px 6.5px, transparent 7px),
+    radial-gradient(circle, #ff4800 0 2.5px, #1e1e20 3px 6.5px, #8c8c88 7px 8.5px, transparent 9px),
     conic-gradient(from 35deg, #2d5c9a 0deg 65deg, #5d8fd1 110deg, #1b3860 190deg, #4b82c4 260deg, #2d5c9a 360deg);
   border: 1px solid #6e6e68;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.3);
 }
 html[data-theme="ep-bc1"] .bc1-spindle::after {
   content: '';
   position: absolute;
-  top: 2px;
+  top: 2.5px;
   left: 50%;
-  width: 2px;
-  height: 4px;
-  margin-left: -1px;
+  width: 2.5px;
+  height: 5px;
+  margin-left: -1.25px;
   border-radius: 1px;
   background: #ff4800;
 }
@@ -603,9 +603,18 @@ html[data-theme="ep-bc1"] .theme-btn[aria-pressed="true"] {
     0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
-html[data-theme="ep-bc1"] .board {
-  padding-top: calc(var(--board-pad-y) + 18px);
-  background: linear-gradient(180deg, #161213 0 24px, #9e9d97 24px 25px, #c9c8c2 25px 100%);
+html[data-theme="ep-bc1"] #flipboard {
+  background: radial-gradient(ellipse at 50% 45%, #1d1012 0%, #100b0c 82%);
+  border: 1px solid #8a8a84;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.85),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 1px 0 rgba(255, 255, 255, 0.72);
+}
+html[data-theme="ep-bc1"] #quote-board {
+  padding-top: calc(var(--board-pad-y) + 12px);
+  background: #c9c8c2;
   border: 1px solid #9e9d97;
   border-radius: 3px;
   box-shadow:
@@ -615,7 +624,7 @@ html[data-theme="ep-bc1"] .board {
 html[data-theme="ep-bc1"] #flipboard::before,
 html[data-theme="ep-bc1"] #quote-board::before {
   position: absolute;
-  top: 7.5px;
+  top: 9px;
   left: 50%;
   transform: translateX(-50%);
   font-size: 8.5px;
@@ -623,26 +632,34 @@ html[data-theme="ep-bc1"] #quote-board::before {
   font-weight: 700;
   letter-spacing: 0.14em;
   line-height: 1;
-  color: #ff3826;
-  text-shadow: 0 0 6px rgba(255, 42, 26, 0.75);
   white-space: nowrap;
   pointer-events: none;
   z-index: 4;
 }
-html[data-theme="ep-bc1"] #flipboard::before { content: 'EP/BC-1 · 1:15 · 60/40'; }
-html[data-theme="ep-bc1"] #quote-board::before { content: 'BC-1 · DAILY INDEX'; }
+html[data-theme="ep-bc1"] #flipboard::before {
+  content: 'EP/BC-1 · 1:15 · 60/40';
+  color: rgba(255, 86, 56, 0.72);
+  text-shadow: 0 0 6px rgba(255, 42, 26, 0.65);
+}
+html[data-theme="ep-bc1"] #quote-board::before {
+  content: 'BC-1 · DAILY INDEX';
+  top: 8px;
+  color: #585854;
+}
 
-html[data-theme="ep-bc1"] .accent-bar {
-  top: 7.5px;
+html[data-theme="ep-bc1"] #flipboard .accent-bar {
+  top: 10px;
   flex-direction: row;
   align-items: center;
   gap: 3px;
 }
-html[data-theme="ep-bc1"] .accent-bar-left { left: 10px; }
-html[data-theme="ep-bc1"] .accent-bar-right {
+html[data-theme="ep-bc1"] #flipboard .accent-bar-left { left: 10px; }
+html[data-theme="ep-bc1"] #flipboard .accent-bar-right {
   right: 10px;
   flex-direction: row-reverse;
 }
+html[data-theme="ep-bc1"] #quote-board .accent-bar { display: none; }
+
 html[data-theme="ep-bc1"] .accent-segment {
   display: block;
   width: 5px;
@@ -664,8 +681,48 @@ html[data-theme="ep-bc1"] .tile {
   background: transparent;
   perspective: none;
 }
-html[data-theme="ep-bc1"] .tile-front,
-html[data-theme="ep-bc1"] .tile-back {
+html[data-theme="ep-bc1"] .tile-front::before,
+html[data-theme="ep-bc1"] .tile-back::before,
+html[data-theme="ep-bc1"] .tile-front::after,
+html[data-theme="ep-bc1"] .tile-back::after {
+  display: none;
+}
+
+/* Recipe board: dark-tinted red LCD/LED readout */
+html[data-theme="ep-bc1"] #flipboard .tile-front,
+html[data-theme="ep-bc1"] #flipboard .tile-back {
+  background: #1a0d0e;
+  border: none;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(255, 42, 26, 0.08);
+}
+html[data-theme="ep-bc1"] #flipboard .tile-front span,
+html[data-theme="ep-bc1"] #flipboard .tile-back span {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--led-red);
+  text-shadow:
+    0 0 6px rgba(255, 42, 26, 0.72),
+    0 0 12px rgba(255, 28, 16, 0.3);
+  letter-spacing: 0.02em;
+}
+html[data-theme="ep-bc1"] #flipboard .tile-front.tile-emoji span {
+  color: var(--led-orange);
+  text-shadow: none;
+  filter: grayscale(1) sepia(1) saturate(6) hue-rotate(-32deg) brightness(1.12) drop-shadow(0 0 4px rgba(255, 68, 24, 0.65));
+}
+html[data-theme="ep-bc1"] #flipboard .tile-front.static-glyph:not(.tile-emoji) span {
+  color: #ff5526;
+  text-shadow: 0 0 6px rgba(255, 85, 38, 0.65);
+}
+html[data-theme="ep-bc1"] #flipboard .tile.scrambling .tile-front {
+  background: #260c0e;
+  box-shadow: inset 0 0 6px rgba(255, 48, 24, 0.35);
+}
+
+/* Quote board: matte grey TE hardware keypad */
+html[data-theme="ep-bc1"] #quote-board .tile-front,
+html[data-theme="ep-bc1"] #quote-board .tile-back {
   background: linear-gradient(180deg, #f2f1ec 0%, #e4e3dd 100%);
   border: 1px solid #aba9a2;
   border-radius: 3px;
@@ -673,36 +730,15 @@ html[data-theme="ep-bc1"] .tile-back {
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
     0 1px 1px rgba(0, 0, 0, 0.14);
 }
-html[data-theme="ep-bc1"] .tile-front::before,
-html[data-theme="ep-bc1"] .tile-back::before,
-html[data-theme="ep-bc1"] .tile-front::after,
-html[data-theme="ep-bc1"] .tile-back::after {
-  display: none;
-}
-html[data-theme="ep-bc1"] .tile-front span,
-html[data-theme="ep-bc1"] .tile-back span {
+html[data-theme="ep-bc1"] #quote-board .tile-front span,
+html[data-theme="ep-bc1"] #quote-board .tile-back span {
   font-family: var(--font-mono);
   font-weight: 700;
   color: #1c1c1e;
   text-shadow: none;
   letter-spacing: 0.02em;
 }
-html[data-theme="ep-bc1"] #flipboard .tile:nth-child(11n+8) .tile-front span,
-html[data-theme="ep-bc1"] #flipboard .tile:nth-child(11n+9) .tile-front span,
-html[data-theme="ep-bc1"] #flipboard .tile:nth-child(11n+10) .tile-front span,
-html[data-theme="ep-bc1"] #flipboard .tile:nth-child(11n+11) .tile-front span {
-  color: #c92014;
-}
-html[data-theme="ep-bc1"] .tile-front.tile-emoji span {
-  color: #ff4800;
-  text-shadow: none;
-  filter: grayscale(1) sepia(1) saturate(5) hue-rotate(-25deg) brightness(0.95);
-}
-html[data-theme="ep-bc1"] .tile-front.static-glyph:not(.tile-emoji) span {
-  color: #d93800;
-  text-shadow: none;
-}
-html[data-theme="ep-bc1"] .tile.scrambling .tile-front {
+html[data-theme="ep-bc1"] #quote-board .tile.scrambling .tile-front {
   background: #fff6f2;
   border-color: #ff4800;
   box-shadow: inset 0 0 0 1px rgba(255, 72, 0, 0.35);
