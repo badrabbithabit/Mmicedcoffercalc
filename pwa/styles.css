@@ -504,264 +504,741 @@ body {
   border: 0;
 }
 
-/* ── EP/BC-1 Theme (Teenage Engineering Broadcast Series) ──── */
+/* ══════════════════════════════════════════════════════════════
+ * EP/BC-1 THEME — Teenage Engineering Broadcast Series BC-1
+ *
+ * Not a palette swap: under html[data-theme="ep-bc1"] the app becomes a
+ * BC-1 chassis (ref: the top-down product panel render).
+ *   · chassis = light anodised plate with grain, silkscreen I/O legends,
+ *     4-dot screw clusters and K.O.-amp mount clips
+ *   · the 4×11 split-flap grid is re-read as FOUR SEPARATE display
+ *     windows (one .tile-row each, 6 lit cells: pictogram + digits),
+ *     with the row label printed as silkscreen UNDER its window — the
+ *     label cells are hidden rather than lit, which is how the real
+ *     panel prints DOSE / HOT / ICE / TOTL below the readout
+ *   · the quote grid becomes one small dot-matrix DATA window
+ *   · the split-flap accent squares go dark: the level meter is a CARAFE
+ *     that fills with the batch (hot band under the ice band) to the 1 L
+ *     max batch — a gauge about the coffee, not about the signal
+ *   · the primary input is a big SET DOSE number pad (keypad + ENTER);
+ *     the slider survives as a recessed jog fader that mirrors it
+ *   · CUE 1/2/3 memories, DOSE/BATCH indicator knobs, transport keys
+ *   · nothing is printed on the plate that pretends to be a control: no
+ *     fake I/O legends, no dead LEDs
+ *   · the CD platter is deliberately absent (no disc)
+ *
+ * The split-flap theme is untouched: BC-1-only chrome is display:none by
+ * default below, and .tile-row is display:contents outside this theme.
+ * ══════════════════════════════════════════════════════════════ */
+
+/* Row wrappers exist so BC-1 can treat each board row as its own window.
+   Everywhere else they must be invisible to the grid. */
+.tile-row { display: contents; }
+
+/* BC-1-only chrome — hidden unless the theme is active */
+.bc-corner,
+.bc-badge,
+.bc-disp-head,
+.bc-platter,
+.bc-ledbar,
+.bc-pad,
+.bc-cue-row,
+.bc-transport { display: none; }
+
 html[data-theme="ep-bc1"] {
-  --bg: #d4d4d0;
-  --surface: #dfdfd9;
-  --surface-2: #cccac4;
-  --text-primary: #18181a;
-  --text-secondary: #585854;
-  --text-tertiary: #6e6e68;
+  --bg: #c9c9c4;
+  --surface: #c9c9c4;
+  --surface-2: #c2c1bb;
+  --text-primary: #1b1b1d;
+  --text-secondary: #55554f;
+  --text-tertiary: #7c7c76;
   --accent: #ff4800;
   --accent-light: rgba(255, 72, 0, 0.18);
-  --brand: #18181a;
-  --warning-bg: #1a0b0c;
+  --brand: #1b1b1d;
+  --warning-bg: #150a0b;
   --warning-text: #ff4526;
   --warning-border: #ff3b1f;
+
   --font-mono: 'SF Mono', ui-monospace, 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, monospace;
-  --led-bg: #0c090a;
-  --led-cell: #150b0c;
-  --led-red: #ff2a1a;
-  --led-orange: #ff6a1a;
-  --led-dim: #2c0d0e;
+
+  /* chassis */
+  --chassis: #c9c9c4;
+  --chassis-edge: #a3a39d;
+  --chassis-silk: #4f4f4a;
+  --chassis-silk-dim: #6d6d67;
+
+  /* smoked display glass + LED segments */
+  --glass-hi: #1a1112;
+  --glass-lo: #0a0708;
+  --glass-edge: #56514e;
+  --led-red: #ff2f18;
+  --led-amber: #ff7a1a;
+  --led-dim: #3a1310;
+
+  /* windows are two-per-row, so cells are smaller than split-flap's */
+  --tile-size: clamp(19px, 6.2vw, 38px);
+  --tile-size-quote: clamp(14px, 3.8vw, 22px);
+  --window-pad: 9px;
+  --window-gap: 10px;
+  --label-drop: 13px;
+  --key-h: 42px;
+  --board-pad-x: clamp(8px, 2vw, 14px);
+  --board-pad-y: clamp(8px, 2vw, 12px);
 }
 
+/* ── Chassis: the plate the whole app is cut from ─────────────── */
+html[data-theme="ep-bc1"] body { background-color: var(--chassis); }
+
+html[data-theme="ep-bc1"] .app {
+  position: relative;
+  background-color: var(--chassis);
+  background-image:
+    radial-gradient(rgba(0, 0, 0, 0.045) 0.5px, transparent 0.6px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, transparent 14%, transparent 86%, rgba(0, 0, 0, 0.07) 100%);
+  background-size: 3px 3px, 100% 100%;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), inset 0 0 30px rgba(0, 0, 0, 0.07);
+}
+
+/* The split-flap spacer is not needed: the bottom silkscreen row is
+   pinned to the chassis edge with margin-top:auto instead. */
+html[data-theme="ep-bc1"] .board-spacer { display: none; }
+
+/* 4-dot screw clusters, one per chassis corner */
+html[data-theme="ep-bc1"] .bc-corner {
+  display: block;
+  position: absolute;
+  top: 4px;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 4px 4px, #b9b9b3 0 2.4px, rgba(0, 0, 0, 0.22) 2.5px 2.9px, transparent 3px),
+    radial-gradient(circle at 17px 4px, #b9b9b3 0 2.4px, rgba(0, 0, 0, 0.22) 2.5px 2.9px, transparent 3px),
+    radial-gradient(circle at 4px 17px, #b9b9b3 0 2.4px, rgba(0, 0, 0, 0.22) 2.5px 2.9px, transparent 3px),
+    radial-gradient(circle at 17px 17px, #b9b9b3 0 2.4px, rgba(0, 0, 0, 0.22) 2.5px 2.9px, transparent 3px);
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.7));
+}
+html[data-theme="ep-bc1"] .bc-corner-tl { left: 6px; }
+html[data-theme="ep-bc1"] .bc-corner-tr { right: 6px; }
+html[data-theme="ep-bc1"] .bc-corner-bl { top: auto; bottom: 4px; left: 6px; }
+html[data-theme="ep-bc1"] .bc-corner-br { top: auto; bottom: 4px; right: 6px; }
+
+/* The deck sits directly under the display; .bc-foot is the blank plate
+   below it and soaks up the leftover height (replaces the FLAP spacer). */
+html[data-theme="ep-bc1"] .bc-foot {
+  display: block;
+  flex: 0 0 auto;
+  min-height: 14px;
+  margin-top: auto;
+}
+
+/* Panels stop being boxes — everything is cut into one plate */
 html[data-theme="ep-bc1"] .panel {
-  background: var(--surface);
-  border: 1px solid #b2b2ac;
-  border-radius: 4px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.72),
-    0 2px 6px rgba(0, 0, 0, 0.08);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0;
+  padding: 0 0.85rem;
 }
+html[data-theme="ep-bc1"] .panel-top { margin-top: 0.3rem; }
+html[data-theme="ep-bc1"] .panel-quote { margin-top: 0.5rem; }
 
-html[data-theme="ep-bc1"] .bc1-spindle {
-  display: inline-block;
+/* ── Brand: silkscreen legend + hardware theme keys ───────────── */
+html[data-theme="ep-bc1"] .panel-top .brand { padding: 0.1rem 0.15rem; }
+html[data-theme="ep-bc1"] .brand-title { gap: 0.5em; }
+html[data-theme="ep-bc1"] .bc-badge {
+  display: block;
   align-self: center;
   flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  position: relative;
-  background:
-    radial-gradient(circle, #ff4800 0 2.5px, #1e1e20 3px 6.5px, #8c8c88 7px 8.5px, transparent 9px),
-    conic-gradient(from 35deg, #2d5c9a 0deg 65deg, #5d8fd1 110deg, #1b3860 190deg, #4b82c4 260deg, #2d5c9a 360deg);
-  border: 1px solid #6e6e68;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+  padding: 2px 5px;
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--chassis-silk-dim);
+  border: 1px solid #aeaea8;
+  border-radius: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
-html[data-theme="ep-bc1"] .bc1-spindle::after {
-  content: '';
-  position: absolute;
-  top: 2.5px;
-  left: 50%;
-  width: 2.5px;
-  height: 5px;
-  margin-left: -1.25px;
-  border-radius: 1px;
-  background: #ff4800;
-}
-@keyframes bc1-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-html[data-theme="ep-bc1"] .bc1-spindle.is-spinning {
-  animation: bc1-spin 0.75s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
 html[data-theme="ep-bc1"] .brand-name {
   font-family: var(--font-mono);
   font-weight: 800;
-  letter-spacing: 0.04em;
-  color: #18181a;
+  font-size: clamp(1.4rem, 5.8vw, 2rem);
+  letter-spacing: 0.02em;
+  color: #1b1b1d;
 }
 html[data-theme="ep-bc1"] .brand-sub {
   font-family: var(--font-mono);
   font-weight: 600;
-  letter-spacing: 0.2em;
-  color: #585854;
+  font-size: clamp(0.68rem, 2.9vw, 0.9rem);
+  letter-spacing: 0.22em;
+  color: #5b5b55;
 }
-
 html[data-theme="ep-bc1"] .theme-switch {
-  background: #c2c1bb;
-  border: 1px solid #969690;
+  background: #b6b6b0;
+  border: 1px solid #97978f;
   border-radius: 3px;
-  padding: 2px;
-  box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.18),
-    0 1px 0 rgba(255, 255, 255, 0.72);
+  padding: 3px;
+  gap: 3px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.26), 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 html[data-theme="ep-bc1"] .theme-btn {
+  min-width: 42px;
+  min-height: 26px;
+  padding: 0.3rem 0.4rem;
   font-family: var(--font-mono);
-  color: #4c4c48;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  color: #3f3f3a;
+  background: linear-gradient(180deg, #f0efe9 0%, #dbdad4 100%);
+  border: 1px solid #a8a8a2;
   border-radius: 2px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
+html[data-theme="ep-bc1"] .theme-btn:active { transform: translateY(1px); }
 html[data-theme="ep-bc1"] .theme-btn[aria-pressed="true"] {
-  background: linear-gradient(180deg, #ff5b14 0%, #e03d00 100%);
   color: #fff;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    0 1px 2px rgba(0, 0, 0, 0.25);
+  background: linear-gradient(180deg, #2f55b8 0%, #1c3579 100%);
+  border-color: #14265a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
-html[data-theme="ep-bc1"] #flipboard {
-  background: radial-gradient(ellipse at 50% 45%, #1d1012 0%, #100b0c 82%);
-  border: 1px solid #8a8a84;
+/* ── Display: header lane, platter, and the LED strip ──────
+   The inspo's readout is ONE long smoked red window holding four fields of
+   7-segment LED digits, with tiny silkscreen field names ruled above them.
+   Here the field names print UNDER the glass (a phone panel is read
+   bottom-up) and the strip carries the batch carafe at its right end, in
+   place of the real unit's L/R level bar.
+   The split-flap board is hidden in this theme: the strip shows the same
+   numbers, and #flipboard-summary keeps the accessible live text. */
+html[data-theme="ep-bc1"] .flipboard-zone {
+  position: relative;
+  display: block;
+  /* 6px lane top + 84px platter + 6px gap: the strip must clear the head
+     lane, which is absolutely positioned. overflow:hidden lets the disc
+     bleed off the right edge the way it does on the real panel. */
+  padding: 96px 8px 8px;
+  background: linear-gradient(180deg, #d4d3ce 0%, #c1c1bb 100%);
+  border: 1px solid var(--chassis-edge);
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+html[data-theme="ep-bc1"] .bc-disp-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  position: absolute;
+  top: 5px;
+  left: 56px;
+  right: 10px;
+}
+html[data-theme="ep-bc1"] .bc-disp-legend {
+  flex: 1 1 auto;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  color: rgba(210, 70, 40, 0.8);
+}
+html[data-theme="ep-bc1"] #flipboard { display: none; }
+
+/* ── Platter: the inspo's signature disc, used as a live readout.
+   app.js spins it while a dose change cascades or PLAY is latched; STOP
+   stops it. prefers-reduced-motion holds it still. */
+html[data-theme="ep-bc1"] .bc-platter {
+  display: block;
+  flex: 0 0 auto;
+  width: 84px;
+  height: 84px;
+  /* pulled right so the disc runs off the chassis edge, as on the inspo */
+  margin: -6px -18px 0 auto;
+}
+html[data-theme="ep-bc1"] .bc-disc {
+  position: relative;
+  display: block;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background:
+    conic-gradient(from 20deg,
+      rgba(255, 255, 255, 0.16) 0 6%, transparent 14% 26%,
+      rgba(150, 190, 255, 0.22) 30% 36%, transparent 44% 56%,
+      rgba(255, 150, 210, 0.16) 60% 66%, transparent 74% 86%,
+      rgba(150, 255, 220, 0.14) 88% 94%, transparent 98%),
+    radial-gradient(circle at 50% 44%, #35497f 0 16%, #1e2c58 34%, #131d3f 62%, #0b1128 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+    inset 0 0 14px rgba(0, 0, 0, 0.6),
+    0 2px 6px rgba(0, 0, 0, 0.4),
+    0 0 0 6px rgba(120, 120, 114, 0.35);
+  transform-origin: 50% 50%;
+}
+/* hub + spindle hole, like every real CD */
+html[data-theme="ep-bc1"] .bc-disc::before {
+  content: '';
+  position: absolute;
+  inset: 34%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 46% 38%, #d8d7d2 0 42%, #9c9b96 60%, #6f6e6a 100%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 0 0 3px rgba(10, 16, 40, 0.75);
+}
+html[data-theme="ep-bc1"] .bc-disc::after {
+  content: '';
+  position: absolute;
+  inset: 46%;
+  border-radius: 50%;
+  background: #10142c;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+html[data-theme="ep-bc1"] .bc-platter.is-spinning .bc-disc {
+  animation: bc-spin 2.6s linear infinite;
+}
+@keyframes bc-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="ep-bc1"] .bc-platter.is-spinning .bc-disc { animation: none; }
+}
+
+/* ── The LED strip: one smoked window, six fields of 7-segment digits ─ */
+html[data-theme="ep-bc1"] .bc-ledbar {
+  /* digits grow with the panel, so the strip is never a wall of empty
+     glass on a tablet and still fits a 360px phone */
+  --seg-w: clamp(9px, 2.6vw, 17px);
+  --seg-h: clamp(16px, 4.6vw, 30px);
+  --seg-t: clamp(2px, 0.55vw, 3.4px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 6px 8px 5px;
+  background: linear-gradient(180deg, #2b1310 0%, #170a09 60%, #1d0d0b 100%);
+  border: 1px solid var(--glass-edge);
   border-radius: 3px;
   box-shadow:
-    inset 0 2px 8px rgba(0, 0, 0, 0.85),
+    inset 0 2px 12px rgba(0, 0, 0, 0.92),
     inset 0 0 0 1px rgba(255, 255, 255, 0.05),
     0 1px 0 rgba(255, 255, 255, 0.72);
 }
-html[data-theme="ep-bc1"] #quote-board {
-  padding-top: calc(var(--board-pad-y) + 12px);
-  background: #c9c8c2;
-  border: 1px solid #9e9d97;
-  border-radius: 3px;
-  box-shadow:
-    inset 0 1px 4px rgba(0, 0, 0, 0.14),
-    0 1px 0 rgba(255, 255, 255, 0.72);
-}
-html[data-theme="ep-bc1"] #flipboard::before,
-html[data-theme="ep-bc1"] #quote-board::before {
-  position: absolute;
-  top: 9px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 8.5px;
-  font-family: var(--font-mono);
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  line-height: 1;
-  white-space: nowrap;
-  pointer-events: none;
-  z-index: 4;
-}
-html[data-theme="ep-bc1"] #flipboard::before {
-  content: 'EP/BC-1 · 1:15 · 60/40';
-  color: rgba(255, 86, 56, 0.72);
-  text-shadow: 0 0 6px rgba(255, 42, 26, 0.65);
-}
-html[data-theme="ep-bc1"] #quote-board::before {
-  content: 'BC-1 · DAILY INDEX';
-  top: 8px;
-  color: #585854;
-}
-
-html[data-theme="ep-bc1"] #flipboard .accent-bar {
-  top: 10px;
-  flex-direction: row;
+html[data-theme="ep-bc1"] .bc-field {
+  display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 3px;
+  flex: 0 0 auto;
 }
-html[data-theme="ep-bc1"] #flipboard .accent-bar-left { left: 10px; }
-html[data-theme="ep-bc1"] #flipboard .accent-bar-right {
-  right: 10px;
-  flex-direction: row-reverse;
+/* divider grooves: separate displays under one piece of glass, which is
+   how the real panel is built (and what the user asked for) */
+html[data-theme="ep-bc1"] .bc-field + .bc-field {
+  border-left: 1px solid rgba(255, 255, 255, 0.07);
+  padding-left: 8px;
+}
+html[data-theme="ep-bc1"] .bc-field-label {
+  font-family: var(--font-mono);
+  font-size: clamp(6.5px, 1.7vw, 9px);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  color: var(--chassis-silk);
+  /* the rule sits between the glass and the print, which is the inspo's
+     field-name rule - just under the digits here, per the user */
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  padding-top: 3px;
+  white-space: nowrap;
+  order: 2;
+}
+html[data-theme="ep-bc1"] .bc-field .bc-led7,
+html[data-theme="ep-bc1"] .bc-field .bc-carafe { order: 1; }
+html[data-theme="ep-bc1"] .bc-field-mini .bc-led7 { opacity: 0.86; }
+html[data-theme="ep-bc1"] .bc-field-carafe { margin-left: 0; }
+html[data-theme="ep-bc1"] .bc-field { gap: 4px; }
+
+/* one digit = seven bars; the unlit bars stay faintly visible, exactly
+   like the LED module in the reference photo */
+html[data-theme="ep-bc1"] .bc-led7 { display: flex; gap: 1.5px; }
+html[data-theme="ep-bc1"] .d7 {
+  position: relative;
+  display: block;
+  width: var(--seg-w);
+  height: var(--seg-h);
+}
+html[data-theme="ep-bc1"] .s7 {
+  position: absolute;
+  border-radius: 1px;
+  background: rgba(140, 40, 30, 0.26);
+  transition: background-color 90ms linear, box-shadow 90ms linear;
+}
+html[data-theme="ep-bc1"] .s7.is-on {
+  background: var(--led-red);
+  box-shadow: 0 0 6px rgba(255, 42, 26, 0.72), 0 0 14px rgba(255, 30, 16, 0.26);
+}
+html[data-theme="ep-bc1"] .s7-a { top: 0; left: calc(var(--seg-t) * 0.8); right: calc(var(--seg-t) * 0.8); height: var(--seg-t); }
+html[data-theme="ep-bc1"] .s7-g { top: calc((var(--seg-h) - var(--seg-t)) / 2); left: calc(var(--seg-t) * 0.8); right: calc(var(--seg-t) * 0.8); height: var(--seg-t); }
+html[data-theme="ep-bc1"] .s7-d { bottom: 0; left: calc(var(--seg-t) * 0.8); right: calc(var(--seg-t) * 0.8); height: var(--seg-t); }
+html[data-theme="ep-bc1"] .s7-f,
+html[data-theme="ep-bc1"] .s7-b {
+  top: var(--seg-t);
+  width: var(--seg-t);
+  height: calc((var(--seg-h) - 3 * var(--seg-t)) / 2);
+}
+html[data-theme="ep-bc1"] .s7-f { left: 0; }
+html[data-theme="ep-bc1"] .s7-b { right: 0; }
+html[data-theme="ep-bc1"] .s7-e,
+html[data-theme="ep-bc1"] .s7-c {
+  bottom: var(--seg-t);
+  width: var(--seg-t);
+  height: calc((var(--seg-h) - 3 * var(--seg-t)) / 2);
+}
+html[data-theme="ep-bc1"] .s7-e { left: 0; }
+html[data-theme="ep-bc1"] .s7-c { right: 0; }
+
+/* The split-flap accent squares have no meaning on this panel — the batch
+   carafe below is the level meter, so the bars are simply not shown. */
+html[data-theme="ep-bc1"] .accent-bar { display: none; }
+
+/* Indicator knobs (DOSE tracks the dose, BATCH the total output) */
+/* Silkscreen legends printed directly on the plate (labels are print, not
+   lit indicators — that distinction is the whole BC-1 look). */
+html[data-theme="ep-bc1"] .bc-silk {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  color: var(--chassis-silk);
+}
+html[data-theme="ep-bc1"] .bc-knob-row { display: flex; gap: 0.7rem; align-items: center; }
+html[data-theme="ep-bc1"] .bc-knob-slot { display: flex; align-items: center; gap: 4px; }
+html[data-theme="ep-bc1"] .bc-knob-slot .bc-silk {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--chassis-silk);
+}
+html[data-theme="ep-bc1"] .bc-knob {
+  position: relative;
+  display: block;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, #dcdbd6 0%, #b5b5af 100%);
+  border: 1px solid #9a9a94;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+html[data-theme="ep-bc1"] .bc-knob-white {
+  background: radial-gradient(circle at 50% 38%, #fbfbf8 0%, #dcdcd6 100%);
+  border-color: #aeaea8;
+}
+html[data-theme="ep-bc1"] .bc-knob-ptr {
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 2px;
+  height: 9px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: #34342f;
+  transform-origin: 50% 11px;
+  transform: rotate(var(--knob-angle, 0deg));
+  transition: transform 220ms cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+
+/* ── Quote board → one small dot-matrix DATA window ───────────── */
+html[data-theme="ep-bc1"] .quote-zone { padding: 0; }
+html[data-theme="ep-bc1"] #quote-board {
+  --tile-size: var(--tile-size-quote);
+  --tile-gap: 2px;
+  position: relative;
+  padding: calc(var(--board-pad-y) + 10px) var(--board-pad-x) var(--board-pad-y);
+  background: radial-gradient(120% 110% at 50% 25%, #17100f 0%, #0a0708 74%);
+  border: 1px solid var(--glass-edge);
+  border-radius: 2px;
+  box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.88), 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+html[data-theme="ep-bc1"] #quote-board::before {
+  content: 'DATA \00B7 DAILY';
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: rgba(255, 96, 60, 0.68);
+  text-shadow: 0 0 6px rgba(255, 42, 26, 0.55);
+  z-index: 4;
+  pointer-events: none;
+}
+/* pixel mesh so the lit cells read as LED dots */
+html[data-theme="ep-bc1"] #quote-board::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background-image:
+    linear-gradient(rgba(0, 0, 0, 0.45) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.45) 1px, transparent 1px);
+  background-size: 4px 4px;
+  opacity: 0.35;
+  pointer-events: none;
+  z-index: 3;
 }
 html[data-theme="ep-bc1"] #quote-board .accent-bar { display: none; }
-
-html[data-theme="ep-bc1"] .accent-segment {
-  display: block;
-  width: 5px;
-  height: 9px;
-  border-radius: 1px;
-  background: var(--led-dim);
-  transition: background-color 120ms ease, box-shadow 120ms ease;
-}
-html[data-theme="ep-bc1"] .accent-segment.is-lit {
-  background: var(--led-red);
-  box-shadow: 0 0 5px rgba(255, 42, 26, 0.8);
-}
-html[data-theme="ep-bc1"] .accent-segment.is-peak {
-  background: var(--led-orange);
-  box-shadow: 0 0 6px rgba(255, 106, 26, 0.9);
-}
-
-html[data-theme="ep-bc1"] .tile {
-  background: transparent;
-  perspective: none;
-}
-html[data-theme="ep-bc1"] .tile-front::before,
-html[data-theme="ep-bc1"] .tile-back::before,
-html[data-theme="ep-bc1"] .tile-front::after,
-html[data-theme="ep-bc1"] .tile-back::after {
-  display: none;
-}
-
-/* Recipe board: dark-tinted red LCD/LED readout */
-html[data-theme="ep-bc1"] #flipboard .tile-front,
-html[data-theme="ep-bc1"] #flipboard .tile-back {
-  background: #1a0d0e;
-  border: none;
-  border-radius: 2px;
-  box-shadow: inset 0 0 0 1px rgba(255, 42, 26, 0.08);
-}
-html[data-theme="ep-bc1"] #flipboard .tile-front span,
-html[data-theme="ep-bc1"] #flipboard .tile-back span {
-  font-family: var(--font-mono);
-  font-weight: 700;
-  color: var(--led-red);
-  text-shadow:
-    0 0 6px rgba(255, 42, 26, 0.72),
-    0 0 12px rgba(255, 28, 16, 0.3);
-  letter-spacing: 0.02em;
-}
-html[data-theme="ep-bc1"] #flipboard .tile-front.tile-emoji span {
-  color: var(--led-orange);
-  text-shadow: none;
-  filter: grayscale(1) sepia(1) saturate(6) hue-rotate(-32deg) brightness(1.12) drop-shadow(0 0 4px rgba(255, 68, 24, 0.65));
-}
-html[data-theme="ep-bc1"] #flipboard .tile-front.static-glyph:not(.tile-emoji) span {
-  color: #ff5526;
-  text-shadow: 0 0 6px rgba(255, 85, 38, 0.65);
-}
-html[data-theme="ep-bc1"] #flipboard .tile.scrambling .tile-front {
-  background: #260c0e;
-  box-shadow: inset 0 0 6px rgba(255, 48, 24, 0.35);
-}
-
-/* Quote board: matte grey TE hardware keypad */
 html[data-theme="ep-bc1"] #quote-board .tile-front,
 html[data-theme="ep-bc1"] #quote-board .tile-back {
-  background: linear-gradient(180deg, #f2f1ec 0%, #e4e3dd 100%);
-  border: 1px solid #aba9a2;
-  border-radius: 3px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 1px 1px rgba(0, 0, 0, 0.14);
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 html[data-theme="ep-bc1"] #quote-board .tile-front span,
 html[data-theme="ep-bc1"] #quote-board .tile-back span {
   font-family: var(--font-mono);
+  font-size: calc(var(--tile-size) * 0.6);
   font-weight: 700;
-  color: #1c1c1e;
-  text-shadow: none;
-  letter-spacing: 0.02em;
+  color: #e8402a;
+  text-shadow: 0 0 5px rgba(255, 58, 32, 0.6);
 }
-html[data-theme="ep-bc1"] #quote-board .tile.scrambling .tile-front {
-  background: #fff6f2;
-  border-color: #ff4800;
-  box-shadow: inset 0 0 0 1px rgba(255, 72, 0, 0.35);
-}
-
 html[data-theme="ep-bc1"] .quote-source {
+  margin-top: 0.35rem;
   font-family: var(--font-mono);
-  color: var(--text-secondary);
-  letter-spacing: 0.12em;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: var(--chassis-silk-dim);
 }
 
-html[data-theme="ep-bc1"] .controls {
-  background: var(--surface-2);
-  border-top: 1px solid #b2b2ac;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+/* ── Batch carafe gauge ────────────────────────────────────────
+   A silhouette cut into the plate. --fill-h is the total output as a
+   fraction of the 1 L max batch and --hot-h where the hot brew ends and
+   the ice band begins, both written by renderHardware() in app.js. The
+   same clip-path on glass, liquid and graduations keeps them aligned. */
+html[data-theme="ep-bc1"] .bc-field-carafe .bc-carafe { margin-top: 1px; }
+html[data-theme="ep-bc1"] .bc-carafe {
+  --carafe-clip: polygon(38% 0, 62% 0, 62% 15%, 84% 28%, 100% 44%, 100% 100%, 0 100%, 0 44%, 16% 28%, 38% 15%);
+  position: relative;
+  display: block;
+  width: clamp(15px, 3.8vw, 26px);
+  height: clamp(19px, 4.7vw, 32px);
+  flex: 0 0 auto;
 }
-html[data-theme="ep-bc1"] .control-label {
+html[data-theme="ep-bc1"] .bc-carafe::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: var(--carafe-clip);
+  background: linear-gradient(180deg, #1a1112 0%, #0b0708 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+html[data-theme="ep-bc1"] .bc-carafe-fill {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--carafe-clip);
+  background: linear-gradient(to top,
+    #e64d0c 0,
+    #ff6a2a var(--hot-h, 0%),
+    #b02e1b var(--hot-h, 0%),
+    #8e2415 var(--fill-h, 0%),
+    transparent var(--fill-h, 0%));
+  filter: drop-shadow(0 0 5px rgba(255, 72, 0, 0.45));
+  transition: background 260ms ease;
+}
+/* graduations on top of the liquid, plus the max-batch line */
+html[data-theme="ep-bc1"] .bc-carafe::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: var(--carafe-clip);
+  background:
+    repeating-linear-gradient(to top, transparent 0 7px, rgba(255, 255, 255, 0.22) 7px 8px),
+    linear-gradient(to top, transparent calc(var(--fill-h, 0%) - 1px), rgba(255, 255, 255, 0.55) calc(var(--fill-h, 0%) - 1px) var(--fill-h, 0%), transparent var(--fill-h, 0%));
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* ── SET DOSE pad: the big number pad is the primary input ────── */
+html[data-theme="ep-bc1"] .bc-pad {
+  display: grid;
+  gap: 6px;
+  margin: 0.5rem 0.85rem 0;
+  padding: 0.45rem 0.55rem;
+  background: linear-gradient(180deg, #d3d2cd 0%, #c2c1bb 100%);
+  border: 1px solid var(--chassis-edge);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+html[data-theme="ep-bc1"] .bc-pad-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0.1rem;
+}
+html[data-theme="ep-bc1"] .bc-pad-head .bc-led-num {
   font-family: var(--font-mono);
   font-weight: 700;
-  color: var(--text-secondary);
+  font-size: 1.05rem;
+  letter-spacing: 0.16em;
+  color: var(--led-red);
+  text-shadow: 0 0 6px rgba(255, 42, 26, 0.7);
+  padding: 3px 9px;
+  background: linear-gradient(180deg, #1a1011 0%, #0b0708 100%);
+  border: 1px solid #6f6a67;
+  border-radius: 2px;
+  box-shadow: inset 0 1px 6px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+html[data-theme="ep-bc1"] .bc-pad-head .bc-led-num.is-blank {
+  color: #6d2a20;
+  text-shadow: none;
+}
+html[data-theme="ep-bc1"] .bc-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+/* Shared key language: soft bevel, tiny radius, 1px edge — TE keys */
+html[data-theme="ep-bc1"] .bc-key {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--key-h);
+  padding: 0 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: transform 90ms ease, filter 90ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+html[data-theme="ep-bc1"] .bc-key:active { transform: translateY(1px); filter: brightness(0.93); }
+html[data-theme="ep-bc1"] .bc-key:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+html[data-theme="ep-bc1"] .bc-key-dark {
+  color: #e9e8e4;
+  background: linear-gradient(180deg, #3b3b3e 0%, #24242a 100%);
+  border: 1px solid #17171a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+}
+html[data-theme="ep-bc1"] .bc-key-grey {
+  color: #22221f;
+  background: linear-gradient(180deg, #f1f0ea 0%, #dbdad4 100%);
+  border: 1px solid #a8a8a2;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+/* ENTER is the orange key that commits the dose */
+html[data-theme="ep-bc1"] .bc-key-enter {
+  width: 100%;
+  min-height: 38px;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  color: #fff;
+  background: linear-gradient(180deg, #ff6a2a 0%, #e03d00 100%);
+  border: 1px solid #a83400;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+}
+
+/* ── CUE memories: dose presets with their cue LEDs ───────────── */
+html[data-theme="ep-bc1"] .bc-cue-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0.45rem 0.85rem 0;
+}
+html[data-theme="ep-bc1"] .bc-key-cue {
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 4px;
+  padding-bottom: 3px;
+  min-height: 38px;
+  font-size: 0.8rem;
+}
+html[data-theme="ep-bc1"] .bc-cue-pip {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #9b9b95;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+html[data-theme="ep-bc1"] .bc-key-cue[aria-pressed="true"] {
+  background: linear-gradient(180deg, #e6e5df 0%, #cccbc5 100%);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.24), 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+html[data-theme="ep-bc1"] .bc-key-cue[aria-pressed="true"] .bc-cue-pip {
+  background: var(--accent);
+  box-shadow: 0 0 6px rgba(255, 72, 0, 0.9);
+}
+
+/* ── Transport keys ──────────────────────────────────────────── */
+html[data-theme="ep-bc1"] .bc-transport {
+  display: flex;
+  gap: 6px;
+  margin: 0.45rem 0.85rem 0;
+}
+html[data-theme="ep-bc1"] .bc-transport .bc-key { flex: 1 1 0; min-height: 38px; font-size: 0.72rem; }
+html[data-theme="ep-bc1"] .bc-key-jog {
+  flex: 0 0 auto;
+  min-width: 46px;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  color: #fff;
+  background: linear-gradient(180deg, #ff6a2a 0%, #e03d00 100%);
+  border: 1px solid #a83400;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+}
+html[data-theme="ep-bc1"] .bc-key-play {
+  color: #fff;
+  background: linear-gradient(180deg, #2f55b8 0%, #1c3579 100%);
+  border: 1px solid #14265a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 3px rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+}
+html[data-theme="ep-bc1"] .bc-key-step { font-size: 0.62rem; }
+
+/* ── Jog fader: the slider, mirrored to the dose pad ───────────
+   width:auto because the base .controls rule is width:100%, which
+   overflows the chassis once the deck side margins are applied. */
+html[data-theme="ep-bc1"] .controls {
+  width: auto;
+  /* one hardware row: label | fader | LED value — the split-flap stack
+     would push the fader below the fold on a short phone */
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    "lbl sl val"
+    "rng rng rng"
+    "wrn wrn wrn";
+  align-items: center;
+  column-gap: 0.5rem;
+  row-gap: 0.25rem;
+  margin: 0.45rem 0.85rem 0;
+  padding: 0.4rem 0.6rem 0.4rem;
+  background: linear-gradient(180deg, #d1d0cb 0%, #c2c1bb 100%);
+  border: 1px solid var(--chassis-edge);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+/* the wrapper that pairs label+value in the split-flap layout must not
+   interrupt this grid */
+html[data-theme="ep-bc1"] .control-row { display: contents; }
+html[data-theme="ep-bc1"] .control-label {
+  grid-area: lbl;
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.66rem;
+  letter-spacing: 0.13em;
+  color: var(--chassis-silk);
+  text-transform: uppercase;
 }
 html[data-theme="ep-bc1"] .control-label::before {
   content: '';
@@ -772,58 +1249,62 @@ html[data-theme="ep-bc1"] .control-label::before {
   box-shadow: 0 0 6px rgba(255, 72, 0, 0.85);
 }
 html[data-theme="ep-bc1"] .control-value {
+  grid-area: val;
   font-family: var(--font-mono);
+  font-size: 0.95rem;
   font-weight: 800;
-  color: var(--text-primary);
+  color: var(--led-red);
+  text-shadow: 0 0 7px rgba(255, 42, 26, 0.6);
+  background: linear-gradient(180deg, #1a1011 0%, #0b0708 100%);
+  border: 1px solid #6f6a67;
+  border-radius: 2px;
+  padding: 2px 8px;
+  box-shadow: inset 0 1px 7px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.7);
 }
-
 html[data-theme="ep-bc1"] .slider {
-  height: 8px;
+  grid-area: sl;
+  height: 11px;
   border-radius: 2px;
   background: linear-gradient(
     to right,
     #ff4800 0%,
     #ff4800 var(--slider-pct, 33%),
-    #9e9d97 var(--slider-pct, 33%),
-    #9e9d97 100%
+    #2a1c1c var(--slider-pct, 33%),
+    #2a1c1c 100%
   );
-  box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.38),
-    0 1px 0 rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.72);
 }
 html[data-theme="ep-bc1"] .slider::-webkit-slider-thumb {
   width: 24px;
-  height: 30px;
-  border-radius: 3px;
-  border: 1px solid #b83300;
+  height: 24px;
+  border-radius: 2px;
+  border: 1px solid #a83400;
   background-color: #ff4800;
   background-image:
-    linear-gradient(90deg, transparent 44%, rgba(255, 255, 255, 0.88) 45%, rgba(255, 255, 255, 0.88) 55%, transparent 56%),
-    linear-gradient(180deg, #ff5d16 0%, #e03d00 100%);
-  box-shadow:
-    0 2px 5px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    linear-gradient(90deg, transparent 44%, rgba(255, 255, 255, 0.9) 45%, rgba(255, 255, 255, 0.9) 55%, transparent 56%),
+    linear-gradient(180deg, #ff6a2a 0%, #e03d00 100%);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
-html[data-theme="ep-bc1"] .slider::-webkit-slider-thumb:active {
-  transform: scale(1.08);
-}
+html[data-theme="ep-bc1"] .slider::-webkit-slider-thumb:active { transform: scale(1.06); }
 html[data-theme="ep-bc1"] .slider::-moz-range-thumb {
   width: 24px;
-  height: 30px;
-  border-radius: 3px;
-  border: 1px solid #b83300;
+  height: 24px;
+  border-radius: 2px;
+  border: 1px solid #a83400;
   background-color: #ff4800;
   background-image:
-    linear-gradient(90deg, transparent 44%, rgba(255, 255, 255, 0.88) 45%, rgba(255, 255, 255, 0.88) 55%, transparent 56%),
-    linear-gradient(180deg, #ff5d16 0%, #e03d00 100%);
-  box-shadow:
-    0 2px 5px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    linear-gradient(90deg, transparent 44%, rgba(255, 255, 255, 0.9) 45%, rgba(255, 255, 255, 0.9) 55%, transparent 56%),
+    linear-gradient(180deg, #ff6a2a 0%, #e03d00 100%);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
-
 html[data-theme="ep-bc1"] .slider-ranges {
+  grid-area: rng;
+  margin-top: 0.1rem;
   font-family: var(--font-mono);
-  color: var(--text-secondary);
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--chassis-silk);
   align-items: center;
 }
 html[data-theme="ep-bc1"] .slider-ranges span:first-child { order: 0; }
@@ -832,17 +1313,23 @@ html[data-theme="ep-bc1"] .slider-ranges::after {
   order: 1;
   flex: 1 1 auto;
   height: 5px;
-  margin: 0 0.75rem;
-  background: repeating-linear-gradient(to right, #8e8e88 0 1px, transparent 1px 9px);
-  opacity: 0.65;
+  margin: 0 0.5rem;
+  background: repeating-linear-gradient(to right, #7f7f79 0 1px, transparent 1px 8px);
+  opacity: 0.6;
 }
 html[data-theme="ep-bc1"] .slider-ranges span:last-child { order: 2; }
 
+/* Over-batch warning reads as a lit OVER segment */
 html[data-theme="ep-bc1"] .warning {
-  border-radius: 3px;
+  grid-area: wrn;
+  border-radius: 2px;
   font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
+/* Update banner sits on the chassis, not on black */
 html[data-theme="ep-bc1"] .update-banner {
   background: #1c1c1e;
   border-top: 2px solid #ff4800;
@@ -851,6 +1338,34 @@ html[data-theme="ep-bc1"] .update-banner {
 html[data-theme="ep-bc1"] .update-reload {
   background: #ff4800;
   color: #fff;
-  border-radius: 3px;
+  border-radius: 2px;
   font-family: var(--font-mono);
+}
+
+/* Narrow phones: keep the windows and the pad inside the plate */
+@media (max-width: 380px) {
+  html[data-theme="ep-bc1"] {
+    --tile-size: clamp(16px, 5.4vw, 32px);
+    --tile-size-quote: clamp(11px, 3vw, 19px);
+    --key-h: 38px;
+    --window-gap: 8px;
+    --label-drop: 12px;
+  }
+  html[data-theme="ep-bc1"] .bc-disp-head { left: 46px; }
+  html[data-theme="ep-bc1"] .bc-ledbar { padding: 5px 6px 4px; gap: 2px; }
+  html[data-theme="ep-bc1"] .bc-field + .bc-field { padding-left: 5px; }
+  html[data-theme="ep-bc1"] .flipboard-zone { padding-top: 76px; }
+  html[data-theme="ep-bc1"] .bc-platter,
+  html[data-theme="ep-bc1"] .bc-disc { width: 64px; height: 64px; }
+  html[data-theme="ep-bc1"] .bc-platter { margin-right: -12px; }
+  /* the legend is print, not a control: drop it before the platter gets
+     pushed off the chassis */
+  html[data-theme="ep-bc1"] .bc-disp-legend { display: none; }
+  html[data-theme="ep-bc1"] .bc-disp-head { left: 12px; }
+  /* short phones: keep the whole deck above the fold */
+  html[data-theme="ep-bc1"] .bc-foot { min-height: 0; }
+  html[data-theme="ep-bc1"] .slider-ranges { display: none; }
+  html[data-theme="ep-bc1"] .bc-key-enter,
+  html[data-theme="ep-bc1"] .bc-key-cue,
+  html[data-theme="ep-bc1"] .bc-transport .bc-key { min-height: 34px; }
 }

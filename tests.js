@@ -26,7 +26,8 @@ const {
   THEMES,
   resolveTheme,
   getTheme,
-  vuLevelFor
+  vuLevelFor,
+  carafeFill
 } = T;
 
 // Layout comes from recipe.js, the same functions app.js renders with.
@@ -252,6 +253,27 @@ test('vuLevelFor maps grounds 15..60 to 1..6 and handles out-of-range / invalid'
   }
 });
 
+// The BC-1 level meter is the batch carafe: fill = total output against
+// the max batch, split where the hot brew stops and the ice band starts.
+test('carafeFill splits the batch into hot + ice bands of the carafe', () => {
+  const r = recipeFor(30); // 450 ml total, 270 hot / 180 ice of a 1000 ml batch
+  assert.strictEqual(r.total, 450);
+  assert.deepEqual(carafeFill(r.total, r.hot, 1000), { fill: 45, hot: 27, ice: 18 });
+  // hot + ice always reconstruct the fill, whatever the ratio
+  for (const g of [15, 30, 45, 60]) {
+    const rec = recipeFor(g);
+    const c = carafeFill(rec.total, rec.hot, 1000);
+    assert.ok(Math.abs(c.hot + c.ice - c.fill) < 0.02, `bands must sum to fill (${g} g)`);
+    assert.ok(c.fill > 0 && c.fill <= 100);
+  }
+  // over-batch pins the gauge full instead of overflowing it
+  assert.deepEqual(carafeFill(1400, 840, 1000), { fill: 100, hot: 60, ice: 40 });
+  // invalid / empty batch = empty carafe
+  for (const bad of [[null, null, 1000], [0, 0, 1000], [-5, -5, 1000], [NaN, 1, 1000], [500, 300, 0]]) {
+    assert.deepEqual(carafeFill(...bad), { fill: 0, hot: 0, ice: 0 });
+  }
+});
+
 test('index.html exposes theme switcher buttons and styles.css defines ep-bc1', () => {
   const html = fs.readFileSync(path.join(__dirname, 'pwa', 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, 'pwa', 'styles.css'), 'utf8');
@@ -259,6 +281,72 @@ test('index.html exposes theme switcher buttons and styles.css defines ep-bc1', 
     assert.ok(html.includes(`data-theme-choice="${t.id}"`), `missing toggle for ${t.id}`);
   }
   assert.ok(css.includes('data-theme="ep-bc1"'), 'missing ep-bc1 theme CSS');
+});
+
+// "No button that does nothing": the BC-1 chassis must not print fake I/O
+// legends or mount hardware, and every key it does ship must carry the
+// data attribute app.js wires it with.
+test('BC-1 panel has no decorative pseudo-controls', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'pwa', 'index.html'), 'utf8');
+  for (const dead of ['bc-strip', 'bc-mount', 'bc-pip']) {
+    assert.ok(!html.includes(dead), `fake chassis hardware still present: ${dead}`);
+  }
+  const keys = [...html.matchAll(/<button[^>]*class="[^"]*bc-key[^"]*"[^>]*>/g)].map((m) => m[0]);
+  assert.ok(keys.length >= 12, `expected a full keypad + transport row, found ${keys.length}`);
+  for (const key of keys) {
+    assert.ok(
+      /data-bc-(digit|fn|preset)=/.test(key),
+      `BC-1 key has no action wired: ${key}`
+    );
+  }
+  // the carafe gauge is the level meter, so it needs its fill element
+  assert.ok(html.includes('id="bc-carafe"') && html.includes('bc-carafe-fill'), 'missing carafe gauge');
+});
+
+// The inspo's readout is 7-segment LED, so the digit table has to be right
+// or the panel shows wrong numbers in a font nobody can misread.
+test('themes.sevenSeg lights the correct bars', () => {
+  // sevenSeg returns one bar-code per character, in SEVEN_SEG_ORDER terms
+  const bars = (d) => 'abcdefg'.split('').filter((k) => T.sevenSeg(d)[0].includes(k)).join('');
+  assert.strictEqual(bars('0'), 'abcdef');
+  assert.strictEqual(bars('1'), 'bc');
+  assert.strictEqual(bars('3'), 'abcdg');
+  assert.strictEqual(bars('4'), 'bcfg');
+  assert.strictEqual(bars('8'), 'abcdefg');
+  // unsupported characters light nothing rather than drawing a wrong glyph;
+  // a dash is the middle bar, which is what a real 7-segment module does
+  assert.strictEqual(T.sevenSeg('-')[0], 'g');
+  assert.strictEqual(T.sevenSeg(' ')[0], '');
+  assert.strictEqual(T.sevenSeg('').length, 0);
+  assert.deepStrictEqual(T.sevenSeg('450'), ['bcfg', 'acdfg', 'abcdef']);
+});
+
+test('BC-1 LED strip is wired end to end', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'pwa', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, 'pwa', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, 'pwa', 'styles.css'), 'utf8');
+
+  const ids = [...html.matchAll(/class="bc-led7" id="(bc-7-[a-z]+)"/g)].map((m) => m[1]);
+  assert.strictEqual(ids.length, 6, `expected 6 LED fields (4 main + 2 mini), found ${ids.length}`);
+  for (const id of ids) {
+    assert.ok(app.includes(`'${id}'`), `app.js never paints #${id}`);
+  }
+  // all seven bars need geometry, and the platter must have a spin state
+  for (const bar of ['a', 'b', 'c', 'd', 'e', 'f', 'g']) {
+    const lit = css.includes(`.s7-${bar} {`) || css.includes(`.s7-${bar},`);
+    assert.ok(lit, `no CSS geometry for segment ${bar}`);
+  }
+  assert.ok(css.includes('.bc-platter.is-spinning'), 'platter has no spin state');
+  assert.ok(app.includes("'is-spinning'"), 'app.js never spins the platter');
+
+  // readout chrome removed when the strip replaced it must stay removed
+  for (const dead of ['bc-readouts', 'bc-readout-carafe', 'bc-silk-stack', 'bc-disc-clamp']) {
+    assert.ok(!html.includes(dead) && !css.includes(dead), `stale readout chrome: ${dead}`);
+  }
+  // one smoked window, six labelled fields, labels under the digits
+  assert.ok(/class="bc-ledbar"/.test(html), 'LED strip missing');
+  assert.strictEqual((html.match(/class="bc-field-label"/g) || []).length, 7, 'expected 6 field labels + MAX 1 L');
+  assert.ok(css.includes('order: 2'), 'field labels are not moved under the digits');
 });
 
 // ── Release hygiene ─────────────────────────────────────────────

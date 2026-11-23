@@ -9,6 +9,8 @@
  *
  * The ratio math and board line formatting live in recipe.js (UMD),
  * shared with the Node test suite so tests exercise the shipped code.
+ * Theme-specific behaviour (split-flap vs. EP/BC-1 hardware panel) plus
+ * all the dose-entry math lives in themes.js — also test-covered.
  */
 
 (() => {
@@ -17,10 +19,12 @@
   // ── Shared pure logic (recipe.js & themes.js) ─────────────────
   const {
     recipeFor, boardLines, wrapQuote, justifyLine, centerLine, spokenSummary, quoteOfToday,
-    COLS, ROWS, GAP_COLS, STATIC_CHARS
+    COLS, ROWS, GAP_COLS, STATIC_CHARS, BREW_RATIO, ICE_PERCENT, MAX_BATCH_GRAMS
   } = window.Recipe;
   const {
-    STORAGE_KEY, VU_BARS, resolveTheme, getTheme, vuLevelFor
+    STORAGE_KEY, VU_BARS, CUE_PRESETS, resolveTheme, getTheme, vuLevelFor,
+    clampGrounds, stepGrounds, pushEntry, entryToGrounds, pad3, knobAngle, carafeFill,
+    sevenSeg, SEVEN_SEG_ORDER
   } = window.Themes;
 
   // ── Split-flap & LED display constants ───────────────────────
@@ -57,10 +61,18 @@
   let activeFlips = 0;
 
   // ── Tile: one split-flap cell ────────────────────────────────
-  function createTile(col = 0, gapCols = null) {
+  // `labelCols` marks the recipe-board label zone (cols 1-4). Under the
+  // EP/BC-1 chassis theme those cells are printed silkscreen, not lit
+  // segments, so they are classed `cell-label` and never scramble.
+  // `cell-unit` marks a value-zone cell holding the G / ㎖ unit glyph,
+  // which BC-1 prints small and dim. Both classes are unstyled in the
+  // split-flap theme, so it renders exactly as before.
+  function createTile(col = 0, gapCols = null, labelCols = null) {
     const el = document.createElement('div');
     el.className = 'tile';
     const isGapCol = gapCols ? gapCols.has(col) : false;
+    const isLabelCol = labelCols ? labelCols.has(col) : false;
+    if (isLabelCol) el.classList.add('cell-label');
 
     const inner = document.createElement('div');
     inner.className = 'tile-inner';
@@ -95,6 +107,7 @@
 
     return {
       el,
+      isLabelCol,
 
       // Abort whatever animation state this tile is in, mid-flight.
       // Called when a newer setLines() supersedes an in-flight wave.
@@ -118,6 +131,7 @@
         this.cancel();
         currentChar = char;
         const blank = isGapCol && char === ' ';
+        el.classList.toggle('cell-unit', col >= 6 && (char === 'G' || char === UNIT_CHAR));
         frontSpan.textContent = blank ? '' : char;
         backSpan.textContent = '';
         front.style.backgroundColor = '';
@@ -135,6 +149,10 @@
       scrambleTo(target, delay) {
         if (target === currentChar) return false;
 
+        // Printed silkscreen labels on the BC-1 lens never light up or
+        // flip — refuse the flip so setLines() snaps the character.
+        if (isLabelCol && getTheme(currentThemeId).layout === 'chassis') return false;
+
         // A newer setLines() cancelled our previous wave; this call is
         // part of the replacement wave and must not start on top of it.
         if (pendingFlip) return false;
@@ -146,6 +164,7 @@
 
         const commit = () => {
           const blank = isGapCol && target === ' ';
+          el.classList.toggle('cell-unit', col >= 6 && (target === 'G' || target === UNIT_CHAR));
           frontSpan.textContent = blank ? '' : target;
           front.style.backgroundColor = '';
           frontSpan.style.color = '';
@@ -224,21 +243,31 @@
   }
 
   // ── Boards: grid of tiles + transition orchestration ─────────
-  function makeBoard(zoneEl, gridEl, cols, rows, accentIndexStart, justify, gapCols = null, initialVu = 3) {
+  function makeBoard(zoneEl, gridEl, cols, rows, accentIndexStart, justify, gapCols = null, initialVu = 3, labelCols = null) {
     gridEl.style.setProperty('--grid-cols', cols);
     gridEl.style.setProperty('--grid-rows', rows);
 
     const tiles = [];
+    // Row wrappers. In the split-flap theme these are `display: contents`
+    // (the grid lays out exactly as if the wrapper weren't there). Under
+    // the EP/BC-1 chassis theme each wrapper becomes its own separate
+    // display window with the row label printed on the chassis below it —
+    // so the same 4×11 grid reads as 4 independent LED readouts.
+    const rowEls = [];
     // What the DOM actually shows right now. Tiles that are mid-flip
     // still display their OLD char, so a new cascade must start from
     // this grid — comparing against the target would double-start.
     const displayedGrid = [];
     for (let r = 0; r < rows; r++) {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'tile-row';
+      gridEl.appendChild(rowEl);
+      rowEls.push(rowEl);
       const row = [];
       for (let c = 0; c < cols; c++) {
-        const t = createTile(c, gapCols);
+        const t = createTile(c, gapCols, labelCols);
         t.set(' ');
-        gridEl.appendChild(t.el);
+        rowEl.appendChild(t.el);
         row.push(t);
       }
       tiles.push(row);
@@ -301,6 +330,14 @@
     // to the newest grid and never stacks a second wave on top.
     const setLines = (lines) => {
       const newGrid = formatLines(lines);
+      // The BC-1 chassis prints the row label (the columns before the first
+      // gap column) as silkscreen under its window instead of lighting it.
+      if (labelCols) {
+        const labelEnd = gapCols && gapCols.size ? Math.min(cols, Math.min.apply(null, Array.from(gapCols))) : 0;
+        for (let r = 0; r < rows; r++) {
+          rowEls[r].dataset.label = newGrid[r].slice(0, labelEnd).join('').trim();
+        }
+      }
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const target = newGrid[r][c];
@@ -335,7 +372,18 @@
       paintAccents();
     };
 
-    return { setLines, setVuLevel, syncTheme, rows };
+    // Blank the entire grid. Used by the BC-1 PLAY key to replay the
+    // whole cascade from an empty display.
+    const clearLines = () => {
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          tiles[r][c].set(' ');
+          displayedGrid[r][c] = ' ';
+        }
+      }
+    };
+
+    return { setLines, clearLines, setVuLevel, syncTheme, rows };
   }
 
   // ── DOM refs ─────────────────────────────────────────────────
@@ -344,7 +392,6 @@
   const warningEl = document.getElementById('warning');
   const warningText = document.getElementById('warning-text');
   const quoteSourceEl = document.getElementById('quote-source');
-  const spindleEl = document.getElementById('bc1-spindle');
   const themeColorMeta = document.getElementById('theme-color-meta');
   const themeBtns = Array.from(document.querySelectorAll('.theme-btn[data-theme-choice]'));
   // Screen-reader text. The tile grids are aria-hidden (they scramble
@@ -356,6 +403,10 @@
   const SLIDER_MIN = parseInt(groundsSlider.min, 10) || 15;
   const SLIDER_MAX = parseInt(groundsSlider.max, 10) || 60;
 
+  // Col 1-4 of every recipe row is the printed label (justifyLine pads a
+  // 5-wide label field; col 5 is the gap). BC-1 prints them, never lights them.
+  const LABEL_COLS = new Set([0, 1, 2, 3]);
+
   const board = makeBoard(
     document.getElementById('flipboard'),
     document.getElementById('tile-grid'),
@@ -364,7 +415,8 @@
     0,
     'justify',
     new Set(GAP_COLS),
-    vuLevelFor(currentGrounds)
+    vuLevelFor(currentGrounds),
+    LABEL_COLS
   );
 
   const quoteBoard = makeBoard(
@@ -386,33 +438,211 @@
     quoteSourceEl.textContent = s ? `— ${s}` : '';
   };
 
-  let spindleTimer = null;
-  function pulseSpindle() {
-    if (!spindleEl || prefersReducedMotion || currentThemeId !== 'ep-bc1') return;
-    if (spindleTimer) clearTimeout(spindleTimer);
-    spindleEl.classList.remove('is-spinning');
-    void spindleEl.offsetWidth;
-    spindleEl.classList.add('is-spinning');
-    spindleTimer = setTimeout(() => {
-      spindleEl.classList.remove('is-spinning');
-      spindleTimer = null;
-    }, 750);
-  }
+  let entry = ''; // BC-1 keypad entry buffer ('' = nothing typed)
 
   function updateSliderTrack(grounds) {
     const pct = Math.max(0, Math.min(100, ((grounds - SLIDER_MIN) / (SLIDER_MAX - SLIDER_MIN)) * 100));
     groundsSlider.style.setProperty('--slider-pct', `${pct}%`);
   }
 
+  // ── EP/BC-1 hardware deck ────────────────────────────
+  // The BC-1 theme bolts a physical control panel under the display.
+  // Everything on it does something (there are no decorative keys or
+  // fake I/O legends on this chassis):
+  //   keypad 0-9 + ENTER  → type a dose (e.g. 3 · 5 · ENTER = 35 g)
+  //   T O C               → TOC = load the 30 g default ("table of contents")
+  //                       → O  = OK, same as ENTER · C = clear the entry
+  //   CUE 1/2/3           → dose memories (15 / 30 / 60 g)
+  //   |◀ ▶|               → ±1 g · JOG → +5 g, wrapping at the slider ends
+  //   STOP               → clear the entry buffer
+  //   PLAY               → blank the display, replay the full cascade and
+  //                       latch the platter spinning (STOP unlatches it)
+  //   DOSE / BATCH knobs → indicators, driven by grounds and total output
+  //   carafe             → batch fill gauge (hot band + ice band)
+  // They are always in the DOM (hidden in the split-flap theme), so the
+  // wiring is unconditional and the split-flap theme is untouched.
+  const bcEntryEl = document.getElementById('bc-entry');
+  const bcRatioEl = document.getElementById('bc-ratio');
+  const bcSplitEl = document.getElementById('bc-split');
+  const knobDoseEl = document.getElementById('bc-knob-dose');
+  const knobBatchEl = document.getElementById('bc-knob-batch');
+  const carafeEl = document.getElementById('bc-carafe');
+  // The BC-1 LED strip: one smoked red window of 7-segment fields, filled
+  // from the same recipe values the flipboard animates.
+  const ledFields = {
+    dose: document.getElementById('bc-7-dose'),
+    hot: document.getElementById('bc-7-hot'),
+    ice: document.getElementById('bc-7-ice'),
+    totl: document.getElementById('bc-7-totl'),
+    ratio: document.getElementById('bc-7-ratio'),
+    batch: document.getElementById('bc-7-batch')
+  };
+  const platterEl = document.getElementById('bc-platter');
+  let playing = false; // PLAY latches the platter until STOP
+  let seekTimer = null;
+  const cueBtns = Array.from(document.querySelectorAll('[data-bc-preset]'));
+  // Every BC-1 key declares its action in a data attribute — keypad, ENTER,
+  // CUE memories and transport row alike — so the wiring stays one loop.
+  const deckBtns = Array.from(document.querySelectorAll('[data-bc-digit], [data-bc-fn]'));
+
+  /** Build (or re-light) one row of 7-segment digits, e.g. '450'. */
+  function renderLed(el, text) {
+    if (!el) return;
+    const codes = sevenSeg(text);
+    if (el.childElementCount !== codes.length) {
+      el.textContent = '';
+      for (let i = 0; i < codes.length; i++) {
+        const digit = document.createElement('span');
+        digit.className = 'd7';
+        for (const seg of SEVEN_SEG_ORDER) {
+          const bar = document.createElement('i');
+          bar.className = `s7 s7-${seg}`;
+          digit.appendChild(bar);
+        }
+        el.appendChild(digit);
+      }
+    }
+    Array.from(el.children).forEach((digit, i) => {
+      const on = codes[i];
+      SEVEN_SEG_ORDER.forEach((seg, k) => {
+        digit.children[k].classList.toggle('is-on', on.indexOf(seg) !== -1);
+      });
+    });
+  }
+
+  /** Platter spin: latched by PLAY, cleared by STOP, pulsed by a dose change. */
+  function setPlatterSpinning(on) {
+    if (!platterEl) return;
+    platterEl.classList.toggle('is-spinning', Boolean(on));
+    platterEl.setAttribute('aria-label', on ? 'Platter spinning' : 'Platter stopped');
+  }
+
+  function pulsePlatter() {
+    if (playing || !platterEl) return;
+    setPlatterSpinning(true);
+    clearTimeout(seekTimer);
+    seekTimer = setTimeout(() => setPlatterSpinning(false), 900);
+  }
+
+  function renderHardware(grounds) {
+    const r = recipeFor(grounds);
+    if (bcEntryEl) {
+      const pending = entryToGrounds(entry, SLIDER_MIN, SLIDER_MAX);
+      bcEntryEl.textContent = pad3(pending === null ? grounds : pending);
+      bcEntryEl.classList.toggle('is-blank', pending === null);
+    }
+    if (knobDoseEl) knobDoseEl.style.setProperty('--knob-angle', `${knobAngle(grounds, SLIDER_MIN, SLIDER_MAX)}deg`);
+    if (knobBatchEl && r.valid) knobBatchEl.style.setProperty('--knob-angle', `${knobAngle(r.total, 0, MAX_BATCH_GRAMS)}deg`);
+    // The carafe is this panel's level meter: it fills to the batch output
+    // against the max batch, hot brew on the bottom and ice on top.
+    if (carafeEl) {
+      const g = carafeFill(r.total, r.hot, MAX_BATCH_GRAMS);
+      carafeEl.style.setProperty('--fill-h', `${g.fill}%`);
+      carafeEl.style.setProperty('--hot-h', `${g.hot}%`);
+      carafeEl.setAttribute('aria-label', r.valid
+        ? `Batch gauge: ${r.total} ml total of ${MAX_BATCH_GRAMS} ml maximum, ${r.hot} ml hot and ${r.ice} ml ice`
+        : 'Batch gauge: no batch');
+    }
+    // LED strip fields — the dose is what the pad is arming, the rest is the
+    // batch that dose produces. '-' keeps an unusable field honest.
+    renderLed(ledFields.dose, pad3(grounds));
+    renderLed(ledFields.hot, r.valid ? pad3(r.hot) : '---');
+    renderLed(ledFields.ice, r.valid ? pad3(r.ice) : '---');
+    renderLed(ledFields.totl, r.valid ? pad3(r.total) : '---');
+    renderLed(ledFields.ratio, pad3(BREW_RATIO));
+    renderLed(ledFields.batch, r.valid
+      ? pad3(Math.round((r.total / MAX_BATCH_GRAMS) * 100))
+      : '---');
+    cueBtns.forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(parseInt(btn.dataset.bcPreset, 10) === grounds));
+    });
+  }
+
+  // Single source of truth for dose changes: the slider stays the
+  // accessible control of record, the deck keys write through it.
+  function setGrounds(value) {
+    const v = clampGrounds(value, SLIDER_MIN, SLIDER_MAX);
+    groundsSlider.value = String(v);
+    currentGrounds = v;
+    calculate();
+    flushBoard();
+    pulsePlatter();
+  }
+
+  function commitEntry() {
+    const v = entryToGrounds(entry, SLIDER_MIN, SLIDER_MAX);
+    entry = '';
+    if (v === null) { renderHardware(currentGrounds); return; }
+    setGrounds(v);
+  }
+
+  function deckAction(btn) {
+    const digit = btn.dataset.bcDigit;
+    if (digit) {
+      entry = pushEntry(entry, digit);
+      renderHardware(currentGrounds);
+      return;
+    }
+    switch (btn.dataset.bcFn) {
+      case 'enter':
+      case 'ok':
+        commitEntry();
+        break;
+      case 'clr':
+        entry = '';
+        renderHardware(currentGrounds);
+        break;
+      case 'stop':
+        entry = '';
+        playing = false;
+        clearTimeout(seekTimer);
+        setPlatterSpinning(false);
+        renderHardware(currentGrounds);
+        break;
+      case 'toc':
+        entry = '';
+        setGrounds(30);
+        break;
+      case 'prev':
+        entry = '';
+        setGrounds(stepGrounds(currentGrounds, -1, SLIDER_MIN, SLIDER_MAX));
+        break;
+      case 'next':
+        entry = '';
+        setGrounds(stepGrounds(currentGrounds, 1, SLIDER_MIN, SLIDER_MAX));
+        break;
+      case 'jog':
+        entry = '';
+        setGrounds(stepGrounds(currentGrounds, 5, SLIDER_MIN, SLIDER_MAX, true));
+        break;
+      case 'play':
+        entry = '';
+        playing = true;      // latches the platter until STOP
+        setPlatterSpinning(true);
+        board.clearLines();
+        runResetAnimation();
+        break;
+      default:
+        break;
+    }
+  }
+
+  function deckPreset(btn) {
+    entry = '';
+    setGrounds(parseInt(btn.dataset.bcPreset, 10));
+  }
+
   function readSavedTheme() {
     try {
+      const q = new URLSearchParams(location.search).get('theme');
+      if (q) return q;
       return localStorage.getItem(STORAGE_KEY);
     } catch (_) {
       return null;
     }
   }
 
-  function setTheme(themeId, { persist = true, pulse = false } = {}) {
+  function setTheme(themeId, { persist = true } = {}) {
     const id = resolveTheme(themeId);
     const theme = getTheme(id);
     currentThemeId = id;
@@ -429,14 +659,13 @@
     board.setVuLevel(vuLevelFor(currentGrounds));
     board.syncTheme();
     quoteBoard.syncTheme();
-    if (pulse) pulseSpindle();
+    renderHardware(currentGrounds);
   }
 
   // ── Core calculation ─────────────────────────────────────────
   function applyRecipe(grounds) {
     setBoard(boardLines(grounds));
     if (boardSummaryEl) boardSummaryEl.textContent = spokenSummary(grounds);
-    pulseSpindle();
   }
 
   let boardDebounce = null;
@@ -445,6 +674,7 @@
     currentGrounds = Number.isFinite(grounds) ? grounds : 30;
     updateSliderTrack(currentGrounds);
     board.setVuLevel(vuLevelFor(grounds));
+    renderHardware(grounds);
 
     // Update the plain controls instantly.
     const r = recipeFor(grounds);
@@ -480,6 +710,7 @@
     currentGrounds = grounds;
     updateSliderTrack(grounds);
     board.setVuLevel(vuLevelFor(grounds));
+    renderHardware(grounds);
     const today = quoteOfToday();
     setQuoteSource(today.source);
     applyRecipe(grounds);
@@ -510,14 +741,19 @@
   checkForUpdate();
 
   // ── Wiring ───────────────────────────────────────────────────
+  // BC-1 hardware deck + LED readouts of the locked recipe constants.
+  if (bcRatioEl) bcRatioEl.textContent = pad3(BREW_RATIO);
+  if (bcSplitEl) bcSplitEl.textContent = `${100 - ICE_PERCENT}\u00B7${ICE_PERCENT}`;
+  deckBtns.forEach((btn) => btn.addEventListener('click', () => deckAction(btn)));
+  cueBtns.forEach((btn) => btn.addEventListener('click', () => deckPreset(btn)));
   themeBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      setTheme(btn.dataset.themeChoice, { persist: true, pulse: true });
+      setTheme(btn.dataset.themeChoice, { persist: true });
     });
   });
   groundsSlider.addEventListener('input', calculate);
   groundsSlider.addEventListener('change', flushBoard);
-  setTheme(readSavedTheme() || document.documentElement.dataset.theme, { persist: false, pulse: false });
+  setTheme(readSavedTheme() || document.documentElement.dataset.theme, { persist: false });
   updateSliderTrack(currentGrounds);
   runResetAnimation();
 })();
