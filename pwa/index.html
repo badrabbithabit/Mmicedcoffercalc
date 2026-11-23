@@ -31,8 +31,13 @@
                                     is shown twice
    .tile-row (JS-built)           → display:contents in FLAP; used by the
                                     quote grid's DATA window in BC-1
-   bc-pad                         → the big SET DOSE number pad + ENTER
-   bc-cue-row / bc-transport      → CUE memories and transport keys
+   bc-pad                         → the big SET DOSE number pad + ENTER; the
+                                    SET DOSE readout is the same 7-segment
+                                    module as the strip
+   panel-quote                    → the DATA quote window; CSS order moves it
+                                    under the pad in BC-1 (the CUE memories
+                                    and transport keys were removed by the
+                                    user, and the ratio field too)
    bc-foot                        → blank plate below the deck (chassis margin)
    QA: append ?theme=ep-bc1 to force a theme without localStorage.
 -->
@@ -67,7 +72,7 @@
       } catch (_) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=1.1.3">
+  <link rel="stylesheet" href="styles.css?v=1.1.5">
 </head>
 <body>
   <div class="app">
@@ -110,8 +115,9 @@
         </div>
 
         <!-- BC-1 readout: one smoked red LED strip holding four 7-segment
-             fields (DOSE g / HOT ml / ICE g / TOTL ml), two mini fields
-             (RATIO 015 and BATCH %) and the batch carafe as the level bar.
+             fields (DOSE g / HOT ml / ICE g / TOTL ml), a mini BATCH %
+             field and the batch carafe as the level bar. The field names
+             print on the plate under the glass, not on the display.
              The split-flap board underneath is hidden in this theme, so the
              strip is not duplicating anything; #flipboard-summary still
              carries the accessible live text. -->
@@ -131,10 +137,6 @@
           <div class="bc-field">
             <span class="bc-field-label">TOTL ml</span>
             <span class="bc-led7" id="bc-7-totl"></span>
-          </div>
-          <div class="bc-field bc-field-mini">
-            <span class="bc-field-label">RATIO</span>
-            <span class="bc-led7" id="bc-7-ratio"></span>
           </div>
           <div class="bc-field bc-field-mini">
             <span class="bc-field-label">BATCH %</span>
@@ -161,6 +163,13 @@
         <div class="board board-quote" id="quote-board">
           <div class="tile-grid" id="quote-grid" aria-hidden="true"></div>
         </div>
+        <!-- BC-1: the quote is printed on the same 7-segment LED module as
+             the readouts (rows are built in app.js from wrapQuote lines).
+             The board above is display:none in that theme. -->
+        <div class="bc-quotemod">
+          <div class="bc-ledbar bc-ledbar-quote" id="bc-quote-led" aria-hidden="true"></div>
+          <span class="bc-field-label">Quote · Daily</span>
+        </div>
         <p class="sr-only" id="quote-summary"></p>
         <p class="quote-source" id="quote-source" aria-live="polite"></p>
       </section>
@@ -174,7 +183,7 @@
     <section class="bc-pad" aria-label="Grounds dose pad">
       <div class="bc-pad-head">
         <span class="bc-silk">SET DOSE</span>
-        <span class="bc-led-num" id="bc-entry">030</span>
+        <span class="bc-led7 bc-led7-entry" id="bc-entry" aria-hidden="true"></span>
         <span class="bc-silk">GRAMS</span>
       </div>
       <div class="bc-keypad" role="group" aria-label="Grounds entry keypad">
@@ -194,27 +203,8 @@
       <button type="button" class="bc-key bc-key-enter" data-bc-fn="enter">ENTER</button>
     </section>
 
-    <!-- ══ EP/BC-1 CUE memories (dose presets) ══ -->
-    <div class="bc-cue-row" role="group" aria-label="Dose presets">
-      <button type="button" class="bc-key bc-key-cue bc-key-grey" data-bc-preset="15" aria-pressed="false">
-        <i class="bc-cue-pip" aria-hidden="true"></i><span class="bc-cue-n">1</span>
-      </button>
-      <button type="button" class="bc-key bc-key-cue bc-key-grey" data-bc-preset="30" aria-pressed="false">
-        <i class="bc-cue-pip" aria-hidden="true"></i><span class="bc-cue-n">2</span>
-      </button>
-      <button type="button" class="bc-key bc-key-cue bc-key-grey" data-bc-preset="60" aria-pressed="false">
-        <i class="bc-cue-pip" aria-hidden="true"></i><span class="bc-cue-n">3</span>
-      </button>
-    </div>
-
-    <!-- ══ EP/BC-1 transport keys ══ -->
-    <div class="bc-transport" role="group" aria-label="Transport">
-      <button type="button" class="bc-key bc-key-jog" data-bc-fn="jog" aria-label="Jog the dose up five grams">JOG</button>
-      <button type="button" class="bc-key bc-key-dark bc-key-step" data-bc-fn="prev" aria-label="Decrease the dose by one gram">|&#9664;</button>
-      <button type="button" class="bc-key bc-key-dark bc-key-step" data-bc-fn="next" aria-label="Increase the dose by one gram">&#9654;|</button>
-      <button type="button" class="bc-key bc-key-grey" data-bc-fn="stop">STOP</button>
-      <button type="button" class="bc-key bc-key-play" data-bc-fn="play">PLAY</button>
-    </div>
+    <!-- The daily quote sits below the pad in this theme (CSS order), which
+         is where the CUE / transport rows used to be. -->
 
     <!-- CONTROLS — bottom third (NOT flipboard style) -->
     <section class="controls">
@@ -252,10 +242,10 @@
 
   </div>
 
-  <script src="version.js?v=1.1.3"></script>
-  <script src="recipe.js?v=1.1.3"></script>
-  <script src="themes.js?v=1.1.3"></script>
-  <script src="app.js?v=1.1.3"></script>
+  <script src="version.js?v=1.1.5"></script>
+  <script src="recipe.js?v=1.1.5"></script>
+  <script src="themes.js?v=1.1.5"></script>
+  <script src="app.js?v=1.1.5"></script>
 
   <!-- Update-available banner (filled by the update check in app.js) -->
   <div id="update-banner" class="update-banner" hidden>

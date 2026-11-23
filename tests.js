@@ -321,16 +321,74 @@ test('themes.sevenSeg lights the correct bars', () => {
   assert.deepStrictEqual(T.sevenSeg('450'), ['bcfg', 'acdfg', 'abcdef']);
 });
 
+// The daily quote prints on the same 7-segment module as the readouts, so
+// the alphabet has to exist - and two letters may never light the same bars.
+test('seven-segment alphabet spells every quote without ambiguity', () => {
+  const glyphs = {};
+  for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+    const g = [...T.segmentsFor(ch)].sort().join('');
+    assert.ok(g, `letter ${ch} has no glyph`);
+    if (glyphs[g]) assert.fail(`${ch} and ${glyphs[g]} light the same bars`);
+    glyphs[g] = ch;
+  }
+  // every character in the quote pool maps to something. Space and the
+  // apostrophe are deliberate gaps (a 7-segment module has no tick).
+  const charset = new Set();
+  QUOTES.forEach((q) => q.text.toUpperCase().split('').forEach((c) => charset.add(c)));
+  const unmapped = [...charset].filter((c) => T.segmentsFor(c) === '' && c !== ' ' && c !== "'");
+  assert.deepStrictEqual(unmapped, [], 'quote characters with no glyph');
+  // . and , use the decimal-point bar, which app.js builds into a readout
+  // only when its text asks for it - the dose strip never grows a stray dot
+  assert.strictEqual(T.segmentsFor('.'), T.SEVEN_SEG_DOT);
+  assert.strictEqual(T.segmentsFor(','), T.SEVEN_SEG_DOT);
+  assert.strictEqual(T.SEVEN_SEG_DOT, 'h');
+  // lowercase resolves through the uppercase table
+  assert.strictEqual(T.segmentsFor('s'), T.segmentsFor('S'));
+});
+
+test('BC-1 prints the quote on the LED module, right-justified on the pad column', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'pwa', 'index.html'), 'utf-8');
+  const app = fs.readFileSync(path.join(__dirname, 'pwa', 'app.js'), 'utf-8');
+  const css = fs.readFileSync(path.join(__dirname, 'pwa', 'styles.css'), 'utf-8');
+
+  assert.ok(/class="bc-quotemod"/.test(html) && /id="bc-quote-led"/.test(html), 'LED quote module missing from the markup');
+  assert.ok(/function setQuoteLed\(/.test(app), 'app.js has no LED quote renderer');
+  assert.ok(/setQuoteLed\(wrapQuote\(/.test(app), 'the LED quote is never fed wrapQuote lines');
+  assert.ok(/bcQuoteLedEl = document.getElementById\('bc-quote-led'\)/.test(app), 'LED quote element never looked up');
+
+  // the split-flap DATA window is retired in this theme, along with its styling
+  assert.ok(/html\[data-theme="ep-bc1"\] #quote-board \{ display: none; \}/.test(css), 'DATA board not hidden');
+  for (const dead of ['quote-board::before', 'quote-board::after', 'quote-board .tile-front']) {
+    assert.ok(!css.includes(dead), `dead DATA-window styling left behind: ${dead}`);
+  }
+  // the module exists only in BC-1
+  assert.ok(/\.bc-quotemod,\r?\n\.bc-pad \{ display: none; \}/.test(css), 'quote module is not hidden by default');
+
+  // one width knob drives both modules, and both pin to the same right edge
+  const quoteRule = css.match(/html\[data-theme="ep-bc1"\] \.panel-quote \{[^}]*\}/);
+  assert.ok(quoteRule, 'no BC-1 rule for .panel-quote');
+  assert.ok(/margin-left: auto/.test(quoteRule[0]), 'quote is not right-justified');
+  assert.ok(/margin-right: 0\.85rem/.test(quoteRule[0]), 'quote does not pin to the pad plate margin');
+  assert.ok(/--bc-pad-w/.test(quoteRule[0]), 'quote width does not follow the pad knob');
+  assert.ok(/\.s7-h \{/.test(css), 'no geometry for the decimal-point bar');
+});
+
 test('BC-1 LED strip is wired end to end', () => {
   const html = fs.readFileSync(path.join(__dirname, 'pwa', 'index.html'), 'utf8');
   const app = fs.readFileSync(path.join(__dirname, 'pwa', 'app.js'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, 'pwa', 'styles.css'), 'utf8');
 
   const ids = [...html.matchAll(/class="bc-led7" id="(bc-7-[a-z]+)"/g)].map((m) => m[1]);
-  assert.strictEqual(ids.length, 6, `expected 6 LED fields (4 main + 2 mini), found ${ids.length}`);
+  assert.strictEqual(ids.length, 5, `expected 5 LED fields (4 main + 1 mini), found ${ids.length}`);
+  // the ratio field was removed by the user - it never changed, so it read
+  // as decoration rather than as a measurement
+  assert.ok(!html.includes('bc-7-ratio'), 'ratio field came back');
   for (const id of ids) {
     assert.ok(app.includes(`'${id}'`), `app.js never paints #${id}`);
   }
+  // the armed dose uses the same 7-segment module as the strip
+  assert.ok(/class="bc-led7 bc-led7-entry" id="bc-entry"/.test(html), 'dose entry is not a 7-segment module');
+  assert.ok(/renderLed\(bcEntryEl/.test(app), 'app.js does not render the dose entry as segments');
   // all seven bars need geometry, and the platter must have a spin state
   for (const bar of ['a', 'b', 'c', 'd', 'e', 'f', 'g']) {
     const lit = css.includes(`.s7-${bar} {`) || css.includes(`.s7-${bar},`);
@@ -343,10 +401,24 @@ test('BC-1 LED strip is wired end to end', () => {
   for (const dead of ['bc-readouts', 'bc-readout-carafe', 'bc-silk-stack', 'bc-disc-clamp']) {
     assert.ok(!html.includes(dead) && !css.includes(dead), `stale readout chrome: ${dead}`);
   }
-  // one smoked window, six labelled fields, labels under the digits
+  // one smoked window, fields only on the glass, names printed on the plate
   assert.ok(/class="bc-ledbar"/.test(html), 'LED strip missing');
-  assert.strictEqual((html.match(/class="bc-field-label"/g) || []).length, 7, 'expected 6 field labels + MAX 1 L');
-  assert.ok(css.includes('order: 2'), 'field labels are not moved under the digits');
+  // 5 strip field names + the carafe's MAX 1 L + the quote module's print
+  assert.strictEqual((html.match(/class="bc-field-label"/g) || []).length, 7, 'expected 5 field names + MAX 1 L + the quote print');
+  const labelRule = css.match(/\.bc-field-label \{[^}]*\}/);
+  assert.ok(labelRule && /top: calc\(100%/.test(labelRule[0]), 'field labels are not printed below the glass');
+});
+
+// The user asked for the CUE memories and transport keys gone: nothing in
+// the panel may be a button without a job, and nothing may reference rows
+// that no longer exist.
+test('BC-1 has no CUE or transport row', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'pwa', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, 'pwa', 'styles.css'), 'utf8');
+  for (const gone of ['bc-cue-row', 'bc-transport', 'bc-key-cue', 'bc-key-jog', 'bc-key-play', 'data-bc-preset']) {
+    assert.ok(!html.includes(gone), `${gone} markup came back`);
+    assert.ok(!css.includes(gone), `${gone} styling came back`);
+  }
 });
 
 // ── Release hygiene ─────────────────────────────────────────────

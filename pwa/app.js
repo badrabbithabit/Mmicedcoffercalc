@@ -24,7 +24,7 @@
   const {
     STORAGE_KEY, VU_BARS, CUE_PRESETS, resolveTheme, getTheme, vuLevelFor,
     clampGrounds, stepGrounds, pushEntry, entryToGrounds, pad3, knobAngle, carafeFill,
-    sevenSeg, SEVEN_SEG_ORDER
+    sevenSeg, SEVEN_SEG_ORDER, SEVEN_SEG_DOT
   } = window.Themes;
 
   // ── Split-flap & LED display constants ───────────────────────
@@ -398,6 +398,8 @@
   // random characters while flipping), so these carry the real content.
   const boardSummaryEl = document.getElementById('flipboard-summary');
   const quoteSummaryEl = document.getElementById('quote-summary');
+  // BC-1 prints the quote on the LED strip's module instead of on a board
+  const bcQuoteLedEl = document.getElementById('bc-quote-led');
 
   currentGrounds = parseInt(groundsSlider.value, 10) || 30;
   const SLIDER_MIN = parseInt(groundsSlider.min, 10) || 15;
@@ -462,8 +464,6 @@
   // They are always in the DOM (hidden in the split-flap theme), so the
   // wiring is unconditional and the split-flap theme is untouched.
   const bcEntryEl = document.getElementById('bc-entry');
-  const bcRatioEl = document.getElementById('bc-ratio');
-  const bcSplitEl = document.getElementById('bc-split');
   const knobDoseEl = document.getElementById('bc-knob-dose');
   const knobBatchEl = document.getElementById('bc-knob-batch');
   const carafeEl = document.getElementById('bc-carafe');
@@ -474,29 +474,32 @@
     hot: document.getElementById('bc-7-hot'),
     ice: document.getElementById('bc-7-ice'),
     totl: document.getElementById('bc-7-totl'),
-    ratio: document.getElementById('bc-7-ratio'),
     batch: document.getElementById('bc-7-batch')
   };
   const platterEl = document.getElementById('bc-platter');
-  let playing = false; // PLAY latches the platter until STOP
   let seekTimer = null;
-  const cueBtns = Array.from(document.querySelectorAll('[data-bc-preset]'));
-  // Every BC-1 key declares its action in a data attribute — keypad, ENTER,
-  // CUE memories and transport row alike — so the wiring stays one loop.
+  // Every BC-1 key declares its action in a data attribute, so the wiring
+  // stays one loop (keypad + ENTER only: the panel has no transport keys).
   const deckBtns = Array.from(document.querySelectorAll('[data-bc-digit], [data-bc-fn]'));
 
   /** Build (or re-light) one row of 7-segment digits, e.g. '450'. */
   function renderLed(el, text) {
     if (!el) return;
     const codes = sevenSeg(text);
-    if (el.childElementCount !== codes.length) {
+    // The decimal point bar only exists in readouts that use it, so the
+    // dose strip never grows a stray dot. Rebuild when the bar set changes.
+    const dotKey = codes.some((c) => c.indexOf(SEVEN_SEG_DOT) !== -1) ? 'dot' : '';
+    const order = dotKey ? SEVEN_SEG_ORDER.concat(SEVEN_SEG_DOT) : SEVEN_SEG_ORDER;
+    if (el.childElementCount !== codes.length || (el.dataset.ledBars || '') !== dotKey) {
       el.textContent = '';
+      el.dataset.ledBars = dotKey;
       for (let i = 0; i < codes.length; i++) {
         const digit = document.createElement('span');
         digit.className = 'd7';
-        for (const seg of SEVEN_SEG_ORDER) {
+        for (const seg of order) {
           const bar = document.createElement('i');
           bar.className = `s7 s7-${seg}`;
+          bar.dataset.seg = seg;
           digit.appendChild(bar);
         }
         el.appendChild(digit);
@@ -504,13 +507,37 @@
     }
     Array.from(el.children).forEach((digit, i) => {
       const on = codes[i];
-      SEVEN_SEG_ORDER.forEach((seg, k) => {
-        digit.children[k].classList.toggle('is-on', on.indexOf(seg) !== -1);
+      Array.from(digit.children).forEach((bar) => {
+        bar.classList.toggle('is-on', on.indexOf(bar.dataset.seg) !== -1);
       });
     });
   }
 
-  /** Platter spin: latched by PLAY, cleared by STOP, pulsed by a dose change. */
+  /**
+   * The daily quote on the same 7-segment module as the readouts (BC-1).
+   * Lines come from recipe.js wrapQuote, so the quote wraps identically in
+   * both formats; rows are rebuilt when the quote changes (once a day).
+   */
+  function setQuoteLed(lines) {
+    if (!bcQuoteLedEl) return;
+    // wrapQuote pads to the split-flap board's fixed row count; the LED
+    // module has no fixed rows, so trailing blanks are dropped instead of
+    // rendering as empty lines of ghost segments.
+    const rows = lines.slice();
+    while (rows.length > 1 && rows[rows.length - 1].trim() === '') rows.pop();
+    while (bcQuoteLedEl.childElementCount > rows.length) {
+      bcQuoteLedEl.removeChild(bcQuoteLedEl.lastChild);
+    }
+    while (bcQuoteLedEl.childElementCount < rows.length) {
+      const row = document.createElement('div');
+      row.className = 'bc-led7-line';
+      bcQuoteLedEl.appendChild(row);
+    }
+    Array.from(bcQuoteLedEl.children).forEach((row, i) => renderLed(row, rows[i]));
+  }
+
+  /** Platter spin: a live readout of the mechanism - it turns while a new
+      dose is cascading through the display, then settles. */
   function setPlatterSpinning(on) {
     if (!platterEl) return;
     platterEl.classList.toggle('is-spinning', Boolean(on));
@@ -518,7 +545,7 @@
   }
 
   function pulsePlatter() {
-    if (playing || !platterEl) return;
+    if (!platterEl) return;
     setPlatterSpinning(true);
     clearTimeout(seekTimer);
     seekTimer = setTimeout(() => setPlatterSpinning(false), 900);
@@ -527,9 +554,11 @@
   function renderHardware(grounds) {
     const r = recipeFor(grounds);
     if (bcEntryEl) {
+      // The dose input uses the same 7-segment module as the strip, so the
+      // armed entry reads like the rest of the panel. While nothing is
+      // typed it shows the live dose.
       const pending = entryToGrounds(entry, SLIDER_MIN, SLIDER_MAX);
-      bcEntryEl.textContent = pad3(pending === null ? grounds : pending);
-      bcEntryEl.classList.toggle('is-blank', pending === null);
+      renderLed(bcEntryEl, pad3(pending === null ? grounds : pending));
     }
     if (knobDoseEl) knobDoseEl.style.setProperty('--knob-angle', `${knobAngle(grounds, SLIDER_MIN, SLIDER_MAX)}deg`);
     if (knobBatchEl && r.valid) knobBatchEl.style.setProperty('--knob-angle', `${knobAngle(r.total, 0, MAX_BATCH_GRAMS)}deg`);
@@ -549,13 +578,9 @@
     renderLed(ledFields.hot, r.valid ? pad3(r.hot) : '---');
     renderLed(ledFields.ice, r.valid ? pad3(r.ice) : '---');
     renderLed(ledFields.totl, r.valid ? pad3(r.total) : '---');
-    renderLed(ledFields.ratio, pad3(BREW_RATIO));
     renderLed(ledFields.batch, r.valid
       ? pad3(Math.round((r.total / MAX_BATCH_GRAMS) * 100))
       : '---');
-    cueBtns.forEach((btn) => {
-      btn.setAttribute('aria-pressed', String(parseInt(btn.dataset.bcPreset, 10) === grounds));
-    });
   }
 
   // Single source of truth for dose changes: the slider stays the
@@ -603,33 +628,9 @@
         entry = '';
         setGrounds(30);
         break;
-      case 'prev':
-        entry = '';
-        setGrounds(stepGrounds(currentGrounds, -1, SLIDER_MIN, SLIDER_MAX));
-        break;
-      case 'next':
-        entry = '';
-        setGrounds(stepGrounds(currentGrounds, 1, SLIDER_MIN, SLIDER_MAX));
-        break;
-      case 'jog':
-        entry = '';
-        setGrounds(stepGrounds(currentGrounds, 5, SLIDER_MIN, SLIDER_MAX, true));
-        break;
-      case 'play':
-        entry = '';
-        playing = true;      // latches the platter until STOP
-        setPlatterSpinning(true);
-        board.clearLines();
-        runResetAnimation();
-        break;
       default:
         break;
     }
-  }
-
-  function deckPreset(btn) {
-    entry = '';
-    setGrounds(parseInt(btn.dataset.bcPreset, 10));
   }
 
   function readSavedTheme() {
@@ -715,6 +716,7 @@
     setQuoteSource(today.source);
     applyRecipe(grounds);
     setQuoteBoard(wrapQuote(today.text));
+    setQuoteLed(wrapQuote(today.text));
     if (quoteSummaryEl) quoteSummaryEl.textContent = today.text;
   }
 
@@ -741,11 +743,8 @@
   checkForUpdate();
 
   // ── Wiring ───────────────────────────────────────────────────
-  // BC-1 hardware deck + LED readouts of the locked recipe constants.
-  if (bcRatioEl) bcRatioEl.textContent = pad3(BREW_RATIO);
-  if (bcSplitEl) bcSplitEl.textContent = `${100 - ICE_PERCENT}\u00B7${ICE_PERCENT}`;
+  // BC-1 hardware deck + LED readouts.
   deckBtns.forEach((btn) => btn.addEventListener('click', () => deckAction(btn)));
-  cueBtns.forEach((btn) => btn.addEventListener('click', () => deckPreset(btn)));
   themeBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       setTheme(btn.dataset.themeChoice, { persist: true });

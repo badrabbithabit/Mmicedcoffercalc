@@ -112,21 +112,42 @@
   /**
    * Seven-segment encoding for the BC-1 LED readout. Segment layout:
    *   aaa       a = top, b = top-right, c = bottom-right, d = bottom,
-   *  f   b     e = bottom-left, f = top-left, g = middle
-   *  g   c     A dash is the middle bar only; space / unsupported chars
-   *  e   d     light nothing (the CSS keeps unlit segments faintly
-   *   ddd     visible, exactly like a real LED module).
+   *  f   b     e = bottom-left, f = top-left, g = middle, h = decimal
+   *  g   c     point (only built into a readout when the text needs it)
+   *  e   d     A dash is the middle bar only; space / unsupported chars
+   *  ddd  .    light nothing (the CSS keeps unlit segments faintly
+   *            visible, exactly like a real LED module).
+   *
+   * The letters exist because the daily quote is printed on this same
+   * module, and a 7-segment module simply cannot draw the latin alphabet
+   * faithfully - these are the classic LED approximations. They are kept
+   * mutually distinct (tests.js asserts it) so a quote can never show two
+   * different letters as the same glyph. Letters may borrow a digit's
+   * shape (O/0, S/5) because a quote never contains digits and a readout
+   * never contains letters.
    */
   const SEVEN_SEG = {
     '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg',
     '5': 'acdfg', '6': 'acdefg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg',
-    '-': 'g', ' ': ''
+    '-': 'g', ' ': '',
+    'A': 'abcefg', 'B': 'bcdefg', 'C': 'adef', 'D': 'bcdeg', 'E': 'adefg',
+    'F': 'aefg', 'G': 'acdef', 'H': 'bcefg', 'I': 'cf', 'J': 'bcde',
+    'K': 'cefg', 'L': 'def', 'M': 'bcef', 'N': 'ceg', 'O': 'cdef',
+    'P': 'abefg', 'Q': 'bcdef', 'R': 'eg', 'S': 'acdfg', 'T': 'defg',
+    'U': 'cde', 'V': 'cef', 'W': 'cdeg', 'X': 'bceg', 'Y': 'cdfg',
+    'Z': 'abdg',
+    // Punctuation: one dot stands in for . , and : because the module has a
+    // single decimal point; an apostrophe has no glyph and reads as a gap.
+    '.': 'h', ',': 'h', ':': 'h', '?': 'abcg', '!': 'bch', '\'': ''
   };
   const SEVEN_SEG_ORDER = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+  /** Decimal point, appended to a readout's bars only when its text needs it. */
+  const SEVEN_SEG_DOT = 'h';
 
   /** Segments to light for one character ('' when it has no glyph). */
   function segmentsFor(char) {
-    return SEVEN_SEG[String(char)] || '';
+    const ch = String(char);
+    return SEVEN_SEG[ch] || SEVEN_SEG[ch.toUpperCase()] || '';
   }
 
   /** Encode a whole readout string, e.g. '450' -> ['ab','abdeg','abcdefg']. */
@@ -195,6 +216,7 @@
     carafeFill,
     SEVEN_SEG,
     SEVEN_SEG_ORDER,
+    SEVEN_SEG_DOT,
     segmentsFor,
     sevenSeg
   };

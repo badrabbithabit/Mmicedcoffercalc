@@ -541,9 +541,8 @@ body {
 .bc-disp-head,
 .bc-platter,
 .bc-ledbar,
-.bc-pad,
-.bc-cue-row,
-.bc-transport { display: none; }
+.bc-quotemod,
+.bc-pad { display: none; }
 
 html[data-theme="ep-bc1"] {
   --bg: #c9c9c4;
@@ -603,6 +602,15 @@ html[data-theme="ep-bc1"] .app {
    pinned to the chassis edge with margin-top:auto instead. */
 html[data-theme="ep-bc1"] .board-spacer { display: none; }
 
+/* The quote's DATA window sits under the pad - exactly where the CUE and
+   transport rows used to be. CSS order keeps the DOM (and the split-flap
+   layout) untouched. */
+html[data-theme="ep-bc1"] .app > .panel-top { order: 1; }
+html[data-theme="ep-bc1"] .bc-pad { order: 2; }
+html[data-theme="ep-bc1"] .controls { order: 4; }
+html[data-theme="ep-bc1"] .bc-foot { order: 5; }
+html[data-theme="ep-bc1"] .board-spacer { order: 6; }
+
 /* 4-dot screw clusters, one per chassis corner */
 html[data-theme="ep-bc1"] .bc-corner {
   display: block;
@@ -642,7 +650,6 @@ html[data-theme="ep-bc1"] .panel {
   padding: 0 0.85rem;
 }
 html[data-theme="ep-bc1"] .panel-top { margin-top: 0.3rem; }
-html[data-theme="ep-bc1"] .panel-quote { margin-top: 0.5rem; }
 
 /* ── Brand: silkscreen legend + hardware theme keys ───────────── */
 html[data-theme="ep-bc1"] .panel-top .brand { padding: 0.1rem 0.15rem; }
@@ -815,6 +822,7 @@ html[data-theme="ep-bc1"] .bc-ledbar {
   gap: 4px;
   margin: 4px 0 0;
   padding: 6px 8px 5px;
+  margin-bottom: 22px;
   background: linear-gradient(180deg, #2b1310 0%, #170a09 60%, #1d0d0b 100%);
   border: 1px solid var(--glass-edge);
   border-radius: 3px;
@@ -824,10 +832,9 @@ html[data-theme="ep-bc1"] .bc-ledbar {
     0 1px 0 rgba(255, 255, 255, 0.72);
 }
 html[data-theme="ep-bc1"] .bc-field {
+  position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 3px;
   flex: 0 0 auto;
 }
 /* divider grooves: separate displays under one piece of glass, which is
@@ -836,25 +843,25 @@ html[data-theme="ep-bc1"] .bc-field + .bc-field {
   border-left: 1px solid rgba(255, 255, 255, 0.07);
   padding-left: 8px;
 }
+/* Silkscreen field names: printed on the plate below the glass, centred
+   under their own field. They are NOT part of the display - the user asked
+   for the labels on the background, which is also how the real panel does
+   it (print on the chassis, digits behind the lens). */
 html[data-theme="ep-bc1"] .bc-field-label {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
   font-family: var(--font-mono);
   font-size: clamp(6.5px, 1.7vw, 9px);
   font-weight: 700;
   letter-spacing: 0.12em;
   line-height: 1;
   color: var(--chassis-silk);
-  /* the rule sits between the glass and the print, which is the inspo's
-     field-name rule - just under the digits here, per the user */
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
-  padding-top: 3px;
   white-space: nowrap;
-  order: 2;
 }
-html[data-theme="ep-bc1"] .bc-field .bc-led7,
-html[data-theme="ep-bc1"] .bc-field .bc-carafe { order: 1; }
 html[data-theme="ep-bc1"] .bc-field-mini .bc-led7 { opacity: 0.86; }
 html[data-theme="ep-bc1"] .bc-field-carafe { margin-left: 0; }
-html[data-theme="ep-bc1"] .bc-field { gap: 4px; }
 
 /* one digit = seven bars; the unlit bars stay faintly visible, exactly
    like the LED module in the reference photo */
@@ -891,6 +898,13 @@ html[data-theme="ep-bc1"] .s7-c {
   bottom: var(--seg-t);
   width: var(--seg-t);
   height: calc((var(--seg-h) - 3 * var(--seg-t)) / 2);
+}
+html[data-theme="ep-bc1"] .s7-h {
+  right: 0;
+  bottom: 0;
+  width: var(--seg-t);
+  height: var(--seg-t);
+  border-radius: 50%;
 }
 html[data-theme="ep-bc1"] .s7-e { left: 0; }
 html[data-theme="ep-bc1"] .s7-c { right: 0; }
@@ -946,69 +960,77 @@ html[data-theme="ep-bc1"] .bc-knob-ptr {
   transition: transform 220ms cubic-bezier(0.34, 1.3, 0.64, 1);
 }
 
-/* ── Quote board → one small dot-matrix DATA window ───────────── */
+/* ── Daily quote → the same 7-segment LED module as the readouts
+   One smoked strip under the pad, right-justified on the pad's column so
+   the two modules share a right edge and a width knob. Rows are built in
+   app.js from recipe.js wrapQuote lines, so a quote wraps identically in
+   the split-flap and LED formats. The board above is hidden here, which is
+   why its dot-matrix styling was deleted rather than overridden. */
 html[data-theme="ep-bc1"] .quote-zone { padding: 0; }
-html[data-theme="ep-bc1"] #quote-board {
-  --tile-size: var(--tile-size-quote);
-  --tile-gap: 2px;
+/* No panel padding in this theme: the LED glass then starts and ends on
+   exactly the same x as the pad above it, instead of being inset. */
+html[data-theme="ep-bc1"] .panel-quote.panel { padding: 0; }
+html[data-theme="ep-bc1"] .bc-quotemod {
+  display: block;
   position: relative;
-  padding: calc(var(--board-pad-y) + 10px) var(--board-pad-x) var(--board-pad-y);
-  background: radial-gradient(120% 110% at 50% 25%, #17100f 0%, #0a0708 74%);
-  border: 1px solid var(--glass-edge);
-  border-radius: 2px;
-  box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.88), 0 1px 0 rgba(255, 255, 255, 0.75);
+  /* the quote zone centres its children, so the module has to be told to
+     fill the panel - otherwise it shrinks to the text and floats between
+     the pad's edges instead of lining up with them */
+  width: 100%;
 }
-html[data-theme="ep-bc1"] #quote-board::before {
-  content: 'DATA \00B7 DAILY';
-  position: absolute;
-  top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-family: var(--font-mono);
-  font-size: 7.5px;
-  font-weight: 700;
-  letter-spacing: 0.15em;
-  color: rgba(255, 96, 60, 0.68);
-  text-shadow: 0 0 6px rgba(255, 42, 26, 0.55);
-  z-index: 4;
-  pointer-events: none;
+html[data-theme="ep-bc1"] #quote-board { display: none; }
+html[data-theme="ep-bc1"] .panel-quote {
+  order: 3;                       /* under the pad, where the buttons were */
+  width: min(var(--bc-pad-w, 52%), calc(100% - 1.7rem));
+  margin-left: auto;              /* right edge shared with the pad */
+  margin-right: 0.85rem;          /* the pad's plate margin, so the two
+                                     modules end on the same x */
+  margin-top: 0.5rem;
+  width: min(var(--bc-pad-w, 52%), calc(100% - 1.7rem));
+  margin-left: auto;
+  margin-top: 0.5rem;
 }
-/* pixel mesh so the lit cells read as LED dots */
-html[data-theme="ep-bc1"] #quote-board::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 2px;
-  background-image:
-    linear-gradient(rgba(0, 0, 0, 0.45) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 0, 0, 0.45) 1px, transparent 1px);
-  background-size: 4px 4px;
-  opacity: 0.35;
-  pointer-events: none;
-  z-index: 3;
+html[data-theme="ep-bc1"] .bc-ledbar-quote {
+  /* letters are set smaller than the readout digits - the quote can be
+     four lines of eleven characters, and the module keeps the pad's width */
+  /* sized off the module's own width budget: the pad is 52% of the plate
+     and wrapQuote caps a line at COLS (11) characters, so a cell can be
+     about a fifth of the module - any smaller and words stop being words */
+  --seg-w: clamp(10px, 3.1vw, 26px);
+  --seg-h: clamp(18px, 5.4vw, 46px);
+  --seg-t: clamp(2px, 0.7vw, 5px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 7px 6px;
+  margin-bottom: 20px;
 }
-html[data-theme="ep-bc1"] #quote-board .accent-bar { display: none; }
-html[data-theme="ep-bc1"] #quote-board .tile-front,
-html[data-theme="ep-bc1"] #quote-board .tile-back {
-  background: transparent;
-  border: none;
-  box-shadow: none;
+html[data-theme="ep-bc1"] .bc-led7-line {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
 }
-html[data-theme="ep-bc1"] #quote-board .tile-front span,
-html[data-theme="ep-bc1"] #quote-board .tile-back span {
-  font-family: var(--font-mono);
-  font-size: calc(var(--tile-size) * 0.6);
-  font-weight: 700;
-  color: #e8402a;
-  text-shadow: 0 0 5px rgba(255, 58, 32, 0.6);
+/* A word is busier than a three-digit readout, so the unlit bars are dimmer
+   here - otherwise the ghost segments read as part of the letters. */
+html[data-theme="ep-bc1"] .bc-ledbar-quote .s7 {
+  background: rgba(140, 40, 30, 0.14);
 }
+/* tighter bloom than the readout digits: at letter size the wide halo
+   smears neighbouring bars into each other */
+html[data-theme="ep-bc1"] .bc-ledbar-quote .s7.is-on {
+  box-shadow: 0 0 3px rgba(255, 42, 26, 0.62), 0 0 8px rgba(255, 30, 16, 0.18);
+}
+/* The attribution is plate print, not glass print */
 html[data-theme="ep-bc1"] .quote-source {
-  margin-top: 0.35rem;
+  /* clears the module's printed label, which floats below the glass */
+  margin: 20px 0 0;
+  text-align: center;
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: clamp(6.5px, 1.7vw, 9px);
   font-weight: 700;
-  letter-spacing: 0.15em;
-  color: var(--chassis-silk-dim);
+  letter-spacing: 0.14em;
+  color: var(--chassis-silk);
 }
 
 /* ── Batch carafe gauge ────────────────────────────────────────
@@ -1060,10 +1082,17 @@ html[data-theme="ep-bc1"] .bc-carafe::after {
 }
 
 /* ── SET DOSE pad: the big number pad is the primary input ────── */
+/* --bc-pad-w is the knob the QA previews vary: the pad narrows and stays
+   hard right under the strip, which is where the inspo puts its keypad. */
 html[data-theme="ep-bc1"] .bc-pad {
   display: grid;
   gap: 6px;
+  /* 82% is the chosen default; QA previews varied this from 40-100% and
+     the pad stayed pinned to the right edge. min() keeps even 100% inside
+     the plate margin so the right edge never jumps. */
+  width: min(var(--bc-pad-w, 52%), calc(100% - 1.7rem));
   margin: 0.5rem 0.85rem 0;
+  margin-left: auto;
   padding: 0.45rem 0.55rem;
   background: linear-gradient(180deg, #d3d2cd 0%, #c2c1bb 100%);
   border: 1px solid var(--chassis-edge);
@@ -1076,22 +1105,21 @@ html[data-theme="ep-bc1"] .bc-pad-head {
   gap: 6px;
   padding: 0 0.1rem;
 }
-html[data-theme="ep-bc1"] .bc-pad-head .bc-led-num {
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 1.05rem;
-  letter-spacing: 0.16em;
-  color: var(--led-red);
-  text-shadow: 0 0 6px rgba(255, 42, 26, 0.7);
-  padding: 3px 9px;
-  background: linear-gradient(180deg, #1a1011 0%, #0b0708 100%);
-  border: 1px solid #6f6a67;
+/* The armed dose is shown by the same 7-segment module as the strip, in
+   its own small lens next to the printed SET DOSE / GRAMS legends. */
+html[data-theme="ep-bc1"] .bc-pad-head .bc-led7-entry {
+  --seg-w: clamp(11px, 3vw, 17px);
+  --seg-h: clamp(19px, 5vw, 28px);
+  --seg-t: clamp(2.2px, 0.6vw, 3.4px);
+  gap: 2px;
+  padding: 4px 7px;
+  background: linear-gradient(180deg, #2b1310 0%, #170a09 60%, #1d0d0b 100%);
+  border: 1px solid var(--glass-edge);
   border-radius: 2px;
-  box-shadow: inset 0 1px 6px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.7);
-}
-html[data-theme="ep-bc1"] .bc-pad-head .bc-led-num.is-blank {
-  color: #6d2a20;
-  text-shadow: none;
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.9),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 1px 0 rgba(255, 255, 255, 0.72);
 }
 html[data-theme="ep-bc1"] .bc-keypad {
   display: grid;
@@ -1125,12 +1153,6 @@ html[data-theme="ep-bc1"] .bc-key-dark {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(0, 0, 0, 0.3);
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
 }
-html[data-theme="ep-bc1"] .bc-key-grey {
-  color: #22221f;
-  background: linear-gradient(180deg, #f1f0ea 0%, #dbdad4 100%);
-  border: 1px solid #a8a8a2;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(0, 0, 0, 0.18);
-}
 /* ENTER is the orange key that commits the dose */
 html[data-theme="ep-bc1"] .bc-key-enter {
   width: 100%;
@@ -1143,64 +1165,6 @@ html[data-theme="ep-bc1"] .bc-key-enter {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
 }
-
-/* ── CUE memories: dose presets with their cue LEDs ───────────── */
-html[data-theme="ep-bc1"] .bc-cue-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  margin: 0.45rem 0.85rem 0;
-}
-html[data-theme="ep-bc1"] .bc-key-cue {
-  flex-direction: column;
-  gap: 2px;
-  padding-top: 4px;
-  padding-bottom: 3px;
-  min-height: 38px;
-  font-size: 0.8rem;
-}
-html[data-theme="ep-bc1"] .bc-cue-pip {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #9b9b95;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
-}
-html[data-theme="ep-bc1"] .bc-key-cue[aria-pressed="true"] {
-  background: linear-gradient(180deg, #e6e5df 0%, #cccbc5 100%);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.24), 0 1px 0 rgba(255, 255, 255, 0.7);
-}
-html[data-theme="ep-bc1"] .bc-key-cue[aria-pressed="true"] .bc-cue-pip {
-  background: var(--accent);
-  box-shadow: 0 0 6px rgba(255, 72, 0, 0.9);
-}
-
-/* ── Transport keys ──────────────────────────────────────────── */
-html[data-theme="ep-bc1"] .bc-transport {
-  display: flex;
-  gap: 6px;
-  margin: 0.45rem 0.85rem 0;
-}
-html[data-theme="ep-bc1"] .bc-transport .bc-key { flex: 1 1 0; min-height: 38px; font-size: 0.72rem; }
-html[data-theme="ep-bc1"] .bc-key-jog {
-  flex: 0 0 auto;
-  min-width: 46px;
-  font-size: 0.62rem;
-  letter-spacing: 0.08em;
-  color: #fff;
-  background: linear-gradient(180deg, #ff6a2a 0%, #e03d00 100%);
-  border: 1px solid #a83400;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
-}
-html[data-theme="ep-bc1"] .bc-key-play {
-  color: #fff;
-  background: linear-gradient(180deg, #2f55b8 0%, #1c3579 100%);
-  border: 1px solid #14265a;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 3px rgba(0, 0, 0, 0.3);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
-}
-html[data-theme="ep-bc1"] .bc-key-step { font-size: 0.62rem; }
 
 /* ── Jog fader: the slider, mirrored to the dose pad ───────────
    width:auto because the base .controls rule is width:100%, which
@@ -1365,7 +1329,5 @@ html[data-theme="ep-bc1"] .update-reload {
   /* short phones: keep the whole deck above the fold */
   html[data-theme="ep-bc1"] .bc-foot { min-height: 0; }
   html[data-theme="ep-bc1"] .slider-ranges { display: none; }
-  html[data-theme="ep-bc1"] .bc-key-enter,
-  html[data-theme="ep-bc1"] .bc-key-cue,
-  html[data-theme="ep-bc1"] .bc-transport .bc-key { min-height: 34px; }
+  html[data-theme="ep-bc1"] .bc-key-enter { min-height: 34px; }
 }
