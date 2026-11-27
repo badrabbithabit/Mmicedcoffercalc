@@ -65,18 +65,18 @@
   // The BC-1 theme adds a physical keypad (digits + ENTER), jog/step
   // transport keys and CUE preset keys on top of the slider. All the
   // number handling lives here so the tests can exercise it.
-  const CUE_PRESETS = [15, 30, 60]; // CUE 1/2/3 dose memories, in grams
+  const CUE_PRESETS = [15, 30, 67]; // CUE 1/2/3 dose memories, in grams
   const ENTRY_MAX_DIGITS = 3;
 
   /** Round to an integer inside [min..max]; invalid input falls back to min. */
-  function clampGrounds(value, min = 15, max = 60) {
+  function clampGrounds(value, min = 15, max = 67) {
     const n = Math.round(Number(value));
     if (!Number.isFinite(n)) return min;
     return Math.min(max, Math.max(min, n));
   }
 
   /** Step a dose by delta; with wrap the ends fold back into range. */
-  function stepGrounds(value, delta, min = 15, max = 60, wrap = false) {
+  function stepGrounds(value, delta, min = 15, max = 67, wrap = false) {
     let n = clampGrounds(value, min, max) + Math.round(delta);
     if (wrap) {
       if (n > max) n = min + (n - max) - 1;
@@ -96,7 +96,7 @@
   }
 
   /** Entry buffer -> dose clamped into [min..max]; null when empty/garbage. */
-  function entryToGrounds(entry, min = 15, max = 60) {
+  function entryToGrounds(entry, min = 15, max = 67) {
     const s = String(entry == null ? '' : entry).trim();
     if (!/^[0-9]+$/.test(s)) return null;
     return clampGrounds(parseInt(s, 10), min, max);
@@ -187,7 +187,7 @@
   }
 
   /** Map grounds weight (min..max) to an integer VU bar count (1..bars, or 0 if invalid). */
-  function vuLevelFor(grounds, bars = VU_BARS, min = 15, max = 60) {
+  function vuLevelFor(grounds, bars = VU_BARS, min = 15, max = 67) {
     if (!Number.isFinite(grounds) || grounds <= 0 || !Number.isFinite(bars) || bars < 1) {
       return 0;
     }

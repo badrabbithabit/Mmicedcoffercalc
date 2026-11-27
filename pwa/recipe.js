@@ -69,11 +69,14 @@
     if (!r.valid) {
       return ['DOSE \u{1FAD8} —G', 'HOT ♨ —㎖', 'ICE ❄ —G', 'TOTL \u{1F964} —㎖'];
     }
+    const totl = r.total >= 1000
+      ? `${(r.total / 1000).toFixed(1)}L`
+      : `${r.total}㎖`;
     return [
       `DOSE \u{1FAD8}${r.grounds}G`,
       `HOT ♨${r.hot}㎖`,
       `ICE ❄${r.ice}G`,
-      `TOTL \u{1F964}${r.total}㎖`
+      `TOTL \u{1F964}${totl}`
     ];
   }
 

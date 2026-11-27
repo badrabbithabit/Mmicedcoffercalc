@@ -71,12 +71,28 @@ test('20g → 180/120/300', () => {
   assert.strictEqual(r.total, 300);
 });
 
-test('60g (max slider) → 540/360/900, no warning', () => {
+test('60g → 540/360/900, no warning', () => {
   const r = recipeFor(60);
   assert.strictEqual(r.hot, 540);
   assert.strictEqual(r.ice, 360);
   assert.strictEqual(r.total, 900);
   assert.strictEqual(r.warning, false);
+});
+
+test('66g → 594/396/990, no warning', () => {
+  const r = recipeFor(66);
+  assert.strictEqual(r.hot, 594);
+  assert.strictEqual(r.ice, 396);
+  assert.strictEqual(r.total, 990);
+  assert.strictEqual(r.warning, false);
+});
+
+test('67g (max slider, 1 L) → 603/402/1005, warning true (1L cap)', () => {
+  const r = recipeFor(67);
+  assert.strictEqual(r.hot, 603);
+  assert.strictEqual(r.ice, 402);
+  assert.strictEqual(r.total, 1005);
+  assert.strictEqual(r.warning, true);
 });
 
 test('15g (min slider) → 135/90/225', () => {
@@ -132,7 +148,7 @@ test('TOTL row: 4-char label, U+1F964, 3-unit value + ㎖ unit', () => {
 });
 
 test('all board lines fit 11 columns (no truncation)', () => {
-  for (const g of [15, 20, 30, 40, 60]) {
+  for (const g of [15, 20, 30, 40, 60, 66, 67]) {
     for (const line of boardLines(g)) {
       assert.ok(Array.from(line).length <= COLS, `line too wide: ${line}`);
     }
@@ -158,12 +174,12 @@ test('long quote → truncated with ellipsis on final line', () => {
 });
 
 test('layout: every board line is exactly 11 cells, gap columns blank', () => {
-  for (const g of [15, 22, 30, 45, 60]) {
+  for (const g of [15, 22, 30, 45, 60, 66, 67]) {
     for (const line of boardLines(g)) {
       const cells = justifyLine(line);
       assert.strictEqual(cells.length, COLS, line);
       for (const c of R.GAP_COLS) assert.strictEqual(cells[c], ' ', `gap col ${c} in "${line}"`);
-      assert.ok(/[G㎖]$/.test(cells[10]), `unit must land on col 11 for "${line}"`);
+      assert.ok(/[G㎖L]$/.test(cells[10]), `unit must land on col 11 for "${line}"`);
     }
   }
 });
@@ -242,10 +258,10 @@ test('getTheme returns valid metadata for every theme', () => {
   }
 });
 
-test('vuLevelFor maps grounds 15..60 to 1..6 and handles out-of-range / invalid', () => {
+test('vuLevelFor maps grounds 15..67 to 1..6 and handles out-of-range / invalid', () => {
   assert.strictEqual(vuLevelFor(15), 1);
-  assert.strictEqual(vuLevelFor(30), 3);
-  assert.strictEqual(vuLevelFor(60), 6);
+  assert.strictEqual(vuLevelFor(30), 2);
+  assert.strictEqual(vuLevelFor(67), 6);
   assert.strictEqual(vuLevelFor(5), 1);
   assert.strictEqual(vuLevelFor(90), 6);
   for (const bad of [0, -5, NaN, undefined]) {
@@ -260,7 +276,7 @@ test('carafeFill splits the batch into hot + ice bands of the carafe', () => {
   assert.strictEqual(r.total, 450);
   assert.deepEqual(carafeFill(r.total, r.hot, 1000), { fill: 45, hot: 27, ice: 18 });
   // hot + ice always reconstruct the fill, whatever the ratio
-  for (const g of [15, 30, 45, 60]) {
+  for (const g of [15, 30, 45, 60, 66, 67]) {
     const rec = recipeFor(g);
     const c = carafeFill(rec.total, rec.hot, 1000);
     assert.ok(Math.abs(c.hot + c.ice - c.fill) < 0.02, `bands must sum to fill (${g} g)`);

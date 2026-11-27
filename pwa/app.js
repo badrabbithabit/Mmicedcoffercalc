@@ -131,7 +131,7 @@
         this.cancel();
         currentChar = char;
         const blank = isGapCol && char === ' ';
-        el.classList.toggle('cell-unit', col >= 6 && (char === 'G' || char === UNIT_CHAR));
+        el.classList.toggle('cell-unit', col >= 6 && (char === 'G' || char === 'L' || char === UNIT_CHAR));
         frontSpan.textContent = blank ? '' : char;
         backSpan.textContent = '';
         front.style.backgroundColor = '';
@@ -164,7 +164,7 @@
 
         const commit = () => {
           const blank = isGapCol && target === ' ';
-          el.classList.toggle('cell-unit', col >= 6 && (target === 'G' || target === UNIT_CHAR));
+          el.classList.toggle('cell-unit', col >= 6 && (target === 'G' || target === 'L' || target === UNIT_CHAR));
           frontSpan.textContent = blank ? '' : target;
           front.style.backgroundColor = '';
           frontSpan.style.color = '';
@@ -403,7 +403,7 @@
 
   currentGrounds = parseInt(groundsSlider.value, 10) || 30;
   const SLIDER_MIN = parseInt(groundsSlider.min, 10) || 15;
-  const SLIDER_MAX = parseInt(groundsSlider.max, 10) || 60;
+  const SLIDER_MAX = parseInt(groundsSlider.max, 10) || 67;
 
   // Col 1-4 of every recipe row is the printed label (justifyLine pads a
   // 5-wide label field; col 5 is the gap). BC-1 prints them, never lights them.
@@ -577,7 +577,7 @@
     renderLed(ledFields.dose, pad3(grounds));
     renderLed(ledFields.hot, r.valid ? pad3(r.hot) : '---');
     renderLed(ledFields.ice, r.valid ? pad3(r.ice) : '---');
-    renderLed(ledFields.totl, r.valid ? pad3(r.total) : '---');
+    renderLed(ledFields.totl, r.valid ? (r.total >= 1000 ? String(r.total) : pad3(r.total)) : '---');
     renderLed(ledFields.batch, r.valid
       ? pad3(Math.round((r.total / MAX_BATCH_GRAMS) * 100))
       : '---');
