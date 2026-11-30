@@ -505,829 +505,394 @@ body {
 }
 
 /* ══════════════════════════════════════════════════════════════
- * EP/BC-1 THEME — Teenage Engineering Broadcast Series BC-1
+ * EP/BC-1 THEME — Teenage Engineering EP-series / BC-1 CD player
  *
- * Not a palette swap: under html[data-theme="ep-bc1"] the app becomes a
- * BC-1 chassis (ref: the top-down product panel render).
- *   · chassis = light anodised plate with grain, silkscreen I/O legends,
- *     4-dot screw clusters and K.O.-amp mount clips
- *   · the 4×11 split-flap grid is re-read as FOUR SEPARATE display
- *     windows (one .tile-row each, 6 lit cells: pictogram + digits),
- *     with the row label printed as silkscreen UNDER its window — the
- *     label cells are hidden rather than lit, which is how the real
- *     panel prints DOSE / HOT / ICE / TOTL below the readout
- *   · the quote grid becomes one small dot-matrix DATA window
- *   · the split-flap accent squares go dark: the level meter is a CARAFE
- *     that fills with the batch (hot band under the ice band) to the 1 L
- *     max batch — a gauge about the coffee, not about the signal
- *   · the primary input is a big SET DOSE number pad (keypad + ENTER);
- *     the slider survives as a recessed jog fader that mirrors it
- *   · CUE 1/2/3 memories, DOSE/BATCH indicator knobs, transport keys
- *   · nothing is printed on the plate that pretends to be a control: no
- *     fake I/O legends, no dead LEDs
- *   · the CD platter is deliberately absent (no disc)
+ * Under html[data-theme="ep-bc1"] the app becomes a flat EP-series
+ * plate, closer to the leaked BC-1 panel than a skeuomorphic gadget:
+ *   · aluminium-grey plate, black silkscreen labels printed ABOVE each
+ *     display window with an underline rule (TRACK / INDEX style)
+ *   · VFD readout: separate smoked blue-filter glass windows, 7-segment
+ *     digits with a near-white core and a cyan phosphor halo, unlit
+ *     segments and the control-grid mesh faintly visible
+ *       DOSE + HOT (large, one row) · ICE + TOTAL · BATCH bar meter
+ *   · phone-order keypad: light number keys, dark function keys
+ *     (CLR, -1, +1, DEFAULT 30) and a wide orange ENTER
+ *   · the slider survives as the DOSE FADER: dark slot, orange cap,
+ *     printed 15-67 g scale
+ *   · no daily quote in this theme
  *
- * The split-flap theme is untouched: BC-1-only chrome is display:none by
- * default below, and .tile-row is display:contents outside this theme.
+ * The split-flap theme is untouched: BC-1-only chrome is display:none
+ * by default below, and .tile-row is display:contents outside BC-1.
  * ══════════════════════════════════════════════════════════════ */
 
-/* Row wrappers exist so BC-1 can treat each board row as its own window.
-   Everywhere else they must be invisible to the grid. */
+/* Row wrappers exist for the split-flap engine; invisible to the grid. */
 .tile-row { display: contents; }
 
 /* BC-1-only chrome — hidden unless the theme is active */
-.bc-corner,
-.bc-badge,
-.bc-disp-head,
-.bc-platter,
-.bc-ledbar,
-.bc-quotemod,
-.bc-pad { display: none; }
+.bc-model,
+.bc-vfd,
+.bc-pad,
+.bc-silk,
+.bc-scale { display: none; }
 
 html[data-theme="ep-bc1"] {
-  --bg: #c9c9c4;
-  --surface: #c9c9c4;
-  --surface-2: #c2c1bb;
-  --text-primary: #1b1b1d;
-  --text-secondary: #55554f;
-  --text-tertiary: #7c7c76;
-  --accent: #ff4800;
-  --accent-light: rgba(255, 72, 0, 0.18);
-  --brand: #1b1b1d;
-  --warning-bg: #150a0b;
-  --warning-text: #ff4526;
-  --warning-border: #ff3b1f;
-
-  --font-mono: 'SF Mono', ui-monospace, 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, monospace;
-
-  /* chassis */
-  --chassis: #c9c9c4;
-  --chassis-edge: #a3a39d;
-  --chassis-silk: #4f4f4a;
-  --chassis-silk-dim: #6d6d67;
-
-  /* smoked display glass + LED segments */
-  --glass-hi: #1a1112;
-  --glass-lo: #0a0708;
-  --glass-edge: #56514e;
-  --led-red: #ff2f18;
-  --led-amber: #ff7a1a;
-  --led-dim: #3a1310;
-
-  /* windows are two-per-row, so cells are smaller than split-flap's */
-  --tile-size: clamp(19px, 6.2vw, 38px);
-  --tile-size-quote: clamp(14px, 3.8vw, 22px);
-  --window-pad: 9px;
-  --window-gap: 10px;
-  --label-drop: 13px;
-  --key-h: 42px;
-  --board-pad-x: clamp(8px, 2vw, 14px);
-  --board-pad-y: clamp(8px, 2vw, 12px);
+  --bg: #c7c8ca;
+  --surface: #c7c8ca;
+  --text-primary: #1b1b1b;
+  --text-secondary: #444;
+  --text-tertiary: #666;
+  --accent: #ff5a00;
+  --brand: #1b1b1b;
+  --warning-bg: #fff1e8;
+  --warning-text: #b33c00;
+  --warning-border: #ff5a00;
+  /* VFD: blue filter glass over a ZnO phosphor */
+  --vfd-core: #c9fbff;
+  --vfd-halo: rgba(30, 210, 225, 0.85);
+  --vfd-off: rgba(110, 160, 190, 0.11);
+  --vfd-glass: #081019;
+  --vfd-mesh: rgba(140, 180, 210, 0.16);
+  /* sizing — keys shrink on short screens so the deck stays above the fold */
+  --bc-side: 20px;
+  --digit-lg: clamp(34px, 11.5vw, 46px);
+  --digit-sm: clamp(24px, 7.6vw, 30px);
+  --key: clamp(46px, min(15.5vw, 7.4vh), 64px);
+  --key-gap-y: clamp(10px, 2.6vh, 22px);
+  --key-gap-x: clamp(14px, 5.5vw, 24px);
 }
 
-/* ── Chassis: the plate the whole app is cut from ─────────────── */
-html[data-theme="ep-bc1"] body { background-color: var(--chassis); }
-
-html[data-theme="ep-bc1"] .app {
-  position: relative;
-  background-color: var(--chassis);
-  background-image:
-    radial-gradient(rgba(0, 0, 0, 0.045) 0.5px, transparent 0.6px),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, transparent 14%, transparent 86%, rgba(0, 0, 0, 0.07) 100%);
-  background-size: 3px 3px, 100% 100%;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), inset 0 0 30px rgba(0, 0, 0, 0.07);
+html[data-theme="ep-bc1"] body {
+  background: linear-gradient(180deg, #cfd0d1, #c3c4c6);
+  color: var(--text-primary);
+  font-family: "Helvetica Neue", Helvetica, Arial, var(--font-body);
 }
 
-/* The split-flap spacer is not needed: the bottom silkscreen row is
-   pinned to the chassis edge with margin-top:auto instead. */
-html[data-theme="ep-bc1"] .board-spacer { display: none; }
-
-/* The quote's DATA window sits under the pad - exactly where the CUE and
-   transport rows used to be. CSS order keeps the DOM (and the split-flap
-   layout) untouched. */
-html[data-theme="ep-bc1"] .app > .panel-top { order: 1; }
+/* Layout order: plate header + display, keypad, fader, then slack */
+html[data-theme="ep-bc1"] .panel-top { order: 1; }
 html[data-theme="ep-bc1"] .bc-pad { order: 2; }
-html[data-theme="ep-bc1"] .controls { order: 4; }
-html[data-theme="ep-bc1"] .bc-foot { order: 5; }
-html[data-theme="ep-bc1"] .board-spacer { order: 6; }
+html[data-theme="ep-bc1"] .controls { order: 3; }
+html[data-theme="ep-bc1"] .board-spacer { order: 4; }
+html[data-theme="ep-bc1"] .panel-quote,
+html[data-theme="ep-bc1"] #flipboard,
+html[data-theme="ep-bc1"] .accent-bar,
+html[data-theme="ep-bc1"] .brand-sub,
+html[data-theme="ep-bc1"] .control-row,
+html[data-theme="ep-bc1"] .slider-ranges { display: none; }
 
-/* 4-dot screw clusters, one per chassis corner */
-html[data-theme="ep-bc1"] .bc-corner {
-  display: block;
-  position: absolute;
-  top: 4px;
-  width: 24px;
-  height: 24px;
-  pointer-events: none;
-  background-image:
-    radial-gradient(circle at 4px 4px, #b9b9b3 0 2.4px, rgba(0, 0, 0, 0.22) 2.5px 2.9px, transparent 3px),
-    radial-gradient(circle at 17px 4px, #b9b9b3 0 2.4px, rgba(0, 0, 0, 0.22) 2.5px 2.9px, transparent 3px),
-    radial-gradient(circle at 4px 17px, #b9b9b3 0 2.4px, rgba(0, 0, 0, 0.22) 2.5px 2.9px, transparent 3px),
-    radial-gradient(circle at 17px 17px, #b9b9b3 0 2.4px, rgba(0, 0, 0, 0.22) 2.5px 2.9px, transparent 3px);
-  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.7));
-}
-html[data-theme="ep-bc1"] .bc-corner-tl { left: 6px; }
-html[data-theme="ep-bc1"] .bc-corner-tr { right: 6px; }
-html[data-theme="ep-bc1"] .bc-corner-bl { top: auto; bottom: 4px; left: 6px; }
-html[data-theme="ep-bc1"] .bc-corner-br { top: auto; bottom: 4px; right: 6px; }
-
-/* The deck sits directly under the display; .bc-foot is the blank plate
-   below it and soaks up the leftover height (replaces the FLAP spacer). */
-html[data-theme="ep-bc1"] .bc-foot {
-  display: block;
-  flex: 0 0 auto;
-  min-height: 14px;
-  margin-top: auto;
-}
-
-/* Panels stop being boxes — everything is cut into one plate */
+/* ── Plate header ────────────────────────────────────────────── */
 html[data-theme="ep-bc1"] .panel {
   background: transparent;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  margin: 0;
-  padding: 0 0.85rem;
+  margin: 0 var(--bc-side);
+  padding: 0;
 }
-html[data-theme="ep-bc1"] .panel-top { margin-top: 0.3rem; }
-
-/* ── Brand: silkscreen legend + hardware theme keys ───────────── */
-html[data-theme="ep-bc1"] .panel-top .brand { padding: 0.1rem 0.15rem; }
-html[data-theme="ep-bc1"] .brand-title { gap: 0.5em; }
-html[data-theme="ep-bc1"] .bc-badge {
-  display: block;
-  align-self: center;
-  flex: 0 0 auto;
-  padding: 2px 5px;
-  font-family: var(--font-mono);
-  font-size: 7.5px;
-  font-weight: 700;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  color: var(--chassis-silk-dim);
-  border: 1px solid #aeaea8;
-  border-radius: 2px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
-}
+html[data-theme="ep-bc1"] .panel-top { margin-top: 18px; }
+html[data-theme="ep-bc1"] .panel-top .brand { padding: 0; }
+html[data-theme="ep-bc1"] .brand-title { gap: 8px; }
 html[data-theme="ep-bc1"] .brand-name {
-  font-family: var(--font-mono);
-  font-weight: 800;
-  font-size: clamp(1.4rem, 5.8vw, 2rem);
-  letter-spacing: 0.02em;
-  color: #1b1b1d;
+  font-family: inherit;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--brand);
 }
-html[data-theme="ep-bc1"] .brand-sub {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  font-size: clamp(0.68rem, 2.9vw, 0.9rem);
-  letter-spacing: 0.22em;
-  color: #5b5b55;
+html[data-theme="ep-bc1"] .bc-model {
+  display: inline;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: #444;
 }
 html[data-theme="ep-bc1"] .theme-switch {
-  background: #b6b6b0;
-  border: 1px solid #97978f;
-  border-radius: 3px;
-  padding: 3px;
-  gap: 3px;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.26), 0 1px 0 rgba(255, 255, 255, 0.7);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  gap: 6px;
 }
 html[data-theme="ep-bc1"] .theme-btn {
-  min-width: 42px;
-  min-height: 26px;
-  padding: 0.3rem 0.4rem;
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
+  color: #1b1b1b;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
   letter-spacing: 0.08em;
-  color: #3f3f3a;
-  background: linear-gradient(180deg, #f0efe9 0%, #dbdad4 100%);
-  border: 1px solid #a8a8a2;
+  padding: 3px 6px;
   border-radius: 2px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
-html[data-theme="ep-bc1"] .theme-btn:active { transform: translateY(1px); }
 html[data-theme="ep-bc1"] .theme-btn[aria-pressed="true"] {
-  color: #fff;
-  background: linear-gradient(180deg, #2f55b8 0%, #1c3579 100%);
-  border-color: #14265a;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 2px rgba(0, 0, 0, 0.3);
+  background: #1b1b1b;
+  color: #d0d0d0;
 }
+html[data-theme="ep-bc1"] .theme-btn:focus-visible { outline-color: #ff5a00; }
 
-/* ── Display: header lane, platter, and the LED strip ──────
-   The inspo's readout is ONE long smoked red window holding four fields of
-   7-segment LED digits, with tiny silkscreen field names ruled above them.
-   Here the field names print UNDER the glass (a phone panel is read
-   bottom-up) and the strip carries the batch carafe at its right end, in
-   place of the real unit's L/R level bar.
-   The split-flap board is hidden in this theme: the strip shows the same
-   numbers, and #flipboard-summary keeps the accessible live text. */
-html[data-theme="ep-bc1"] .flipboard-zone {
-  position: relative;
-  display: block;
-  /* 6px lane top + 84px platter + 6px gap: the strip must clear the head
-     lane, which is absolutely positioned. overflow:hidden lets the disc
-     bleed off the right edge the way it does on the real panel. */
-  padding: 96px 8px 8px;
-  background: linear-gradient(180deg, #d4d3ce 0%, #c1c1bb 100%);
-  border: 1px solid var(--chassis-edge);
-  border-radius: 2px;
-  overflow: hidden;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 3px rgba(0, 0, 0, 0.16);
-}
-html[data-theme="ep-bc1"] .bc-disp-head {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  position: absolute;
-  top: 5px;
-  left: 56px;
-  right: 10px;
-}
-html[data-theme="ep-bc1"] .bc-disp-legend {
-  flex: 1 1 auto;
-  font-family: var(--font-mono);
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  white-space: nowrap;
-  color: rgba(210, 70, 40, 0.8);
-}
-html[data-theme="ep-bc1"] #flipboard { display: none; }
-
-/* ── Platter: the inspo's signature disc, used as a live readout.
-   app.js spins it while a dose change cascades or PLAY is latched; STOP
-   stops it. prefers-reduced-motion holds it still. */
-html[data-theme="ep-bc1"] .bc-platter {
-  display: block;
-  flex: 0 0 auto;
-  width: 84px;
-  height: 84px;
-  /* pulled right so the disc runs off the chassis edge, as on the inspo */
-  margin: -6px -18px 0 auto;
-}
-html[data-theme="ep-bc1"] .bc-disc {
-  position: relative;
-  display: block;
-  width: 84px;
-  height: 84px;
-  border-radius: 50%;
-  background:
-    conic-gradient(from 20deg,
-      rgba(255, 255, 255, 0.16) 0 6%, transparent 14% 26%,
-      rgba(150, 190, 255, 0.22) 30% 36%, transparent 44% 56%,
-      rgba(255, 150, 210, 0.16) 60% 66%, transparent 74% 86%,
-      rgba(150, 255, 220, 0.14) 88% 94%, transparent 98%),
-    radial-gradient(circle at 50% 44%, #35497f 0 16%, #1e2c58 34%, #131d3f 62%, #0b1128 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
-    inset 0 0 14px rgba(0, 0, 0, 0.6),
-    0 2px 6px rgba(0, 0, 0, 0.4),
-    0 0 0 6px rgba(120, 120, 114, 0.35);
-  transform-origin: 50% 50%;
-}
-/* hub + spindle hole, like every real CD */
-html[data-theme="ep-bc1"] .bc-disc::before {
-  content: '';
-  position: absolute;
-  inset: 34%;
-  border-radius: 50%;
-  background: radial-gradient(circle at 46% 38%, #d8d7d2 0 42%, #9c9b96 60%, #6f6e6a 100%);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 0 0 3px rgba(10, 16, 40, 0.75);
-}
-html[data-theme="ep-bc1"] .bc-disc::after {
-  content: '';
-  position: absolute;
-  inset: 46%;
-  border-radius: 50%;
-  background: #10142c;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
-}
-html[data-theme="ep-bc1"] .bc-platter.is-spinning .bc-disc {
-  animation: bc-spin 2.6s linear infinite;
-}
-@keyframes bc-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) {
-  html[data-theme="ep-bc1"] .bc-platter.is-spinning .bc-disc { animation: none; }
-}
-
-/* ── The LED strip: one smoked window, six fields of 7-segment digits ─ */
-html[data-theme="ep-bc1"] .bc-ledbar {
-  /* digits grow with the panel, so the strip is never a wall of empty
-     glass on a tablet and still fits a 360px phone */
-  --seg-w: clamp(9px, 2.6vw, 17px);
-  --seg-h: clamp(16px, 4.6vw, 30px);
-  --seg-t: clamp(2px, 0.55vw, 3.4px);
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 4px;
-  margin: 4px 0 0;
-  padding: 6px 8px 5px;
-  margin-bottom: 22px;
-  background: linear-gradient(180deg, #2b1310 0%, #170a09 60%, #1d0d0b 100%);
-  border: 1px solid var(--glass-edge);
-  border-radius: 3px;
-  box-shadow:
-    inset 0 2px 12px rgba(0, 0, 0, 0.92),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
-    0 1px 0 rgba(255, 255, 255, 0.72);
-}
-html[data-theme="ep-bc1"] .bc-field {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: 0 0 auto;
-}
-/* divider grooves: separate displays under one piece of glass, which is
-   how the real panel is built (and what the user asked for) */
-html[data-theme="ep-bc1"] .bc-field + .bc-field {
-  border-left: 1px solid rgba(255, 255, 255, 0.07);
-  padding-left: 8px;
-}
-/* Silkscreen field names: printed on the plate below the glass, centred
-   under their own field. They are NOT part of the display - the user asked
-   for the labels on the background, which is also how the real panel does
-   it (print on the chassis, digits behind the lens). */
-html[data-theme="ep-bc1"] .bc-field-label {
-  position: absolute;
-  top: calc(100% + 10px);
-  left: 50%;
-  transform: translateX(-50%);
-  font-family: var(--font-mono);
-  font-size: clamp(6.5px, 1.7vw, 9px);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  line-height: 1;
-  color: var(--chassis-silk);
-  white-space: nowrap;
-}
-html[data-theme="ep-bc1"] .bc-field-mini .bc-led7 { opacity: 0.86; }
-html[data-theme="ep-bc1"] .bc-field-carafe { margin-left: 0; }
-
-/* one digit = seven bars; the unlit bars stay faintly visible, exactly
-   like the LED module in the reference photo */
-html[data-theme="ep-bc1"] .bc-led7 { display: flex; gap: 1.5px; }
-html[data-theme="ep-bc1"] .d7 {
-  position: relative;
-  display: block;
-  width: var(--seg-w);
-  height: var(--seg-h);
-}
-html[data-theme="ep-bc1"] .s7 {
-  position: absolute;
-  border-radius: 1px;
-  background: rgba(140, 40, 30, 0.26);
-  transition: background-color 90ms linear, box-shadow 90ms linear;
-}
-html[data-theme="ep-bc1"] .s7.is-on {
-  background: var(--led-red);
-  box-shadow: 0 0 6px rgba(255, 42, 26, 0.72), 0 0 14px rgba(255, 30, 16, 0.26);
-}
-html[data-theme="ep-bc1"] .s7-a { top: 0; left: calc(var(--seg-t) * 0.8); right: calc(var(--seg-t) * 0.8); height: var(--seg-t); }
-html[data-theme="ep-bc1"] .s7-g { top: calc((var(--seg-h) - var(--seg-t)) / 2); left: calc(var(--seg-t) * 0.8); right: calc(var(--seg-t) * 0.8); height: var(--seg-t); }
-html[data-theme="ep-bc1"] .s7-d { bottom: 0; left: calc(var(--seg-t) * 0.8); right: calc(var(--seg-t) * 0.8); height: var(--seg-t); }
-html[data-theme="ep-bc1"] .s7-f,
-html[data-theme="ep-bc1"] .s7-b {
-  top: var(--seg-t);
-  width: var(--seg-t);
-  height: calc((var(--seg-h) - 3 * var(--seg-t)) / 2);
-}
-html[data-theme="ep-bc1"] .s7-f { left: 0; }
-html[data-theme="ep-bc1"] .s7-b { right: 0; }
-html[data-theme="ep-bc1"] .s7-e,
-html[data-theme="ep-bc1"] .s7-c {
-  bottom: var(--seg-t);
-  width: var(--seg-t);
-  height: calc((var(--seg-h) - 3 * var(--seg-t)) / 2);
-}
-html[data-theme="ep-bc1"] .s7-h {
-  right: 0;
-  bottom: 0;
-  width: var(--seg-t);
-  height: var(--seg-t);
-  border-radius: 50%;
-}
-html[data-theme="ep-bc1"] .s7-e { left: 0; }
-html[data-theme="ep-bc1"] .s7-c { right: 0; }
-
-/* The split-flap accent squares have no meaning on this panel — the batch
-   carafe below is the level meter, so the bars are simply not shown. */
-html[data-theme="ep-bc1"] .accent-bar { display: none; }
-
-/* Indicator knobs (DOSE tracks the dose, BATCH the total output) */
-/* Silkscreen legends printed directly on the plate (labels are print, not
-   lit indicators — that distinction is the whole BC-1 look). */
+/* ── Printed silkscreen labels (above each window, with a rule) ── */
 html[data-theme="ep-bc1"] .bc-silk {
-  font-family: var(--font-mono);
-  font-size: 7.5px;
-  font-weight: 700;
-  letter-spacing: 0.13em;
-  color: var(--chassis-silk);
-}
-html[data-theme="ep-bc1"] .bc-knob-row { display: flex; gap: 0.7rem; align-items: center; }
-html[data-theme="ep-bc1"] .bc-knob-slot { display: flex; align-items: center; gap: 4px; }
-html[data-theme="ep-bc1"] .bc-knob-slot .bc-silk {
-  font-family: var(--font-mono);
-  font-size: 7.5px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--chassis-silk);
-}
-html[data-theme="ep-bc1"] .bc-knob {
-  position: relative;
-  display: block;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 38%, #dcdbd6 0%, #b5b5af 100%);
-  border: 1px solid #9a9a94;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.75);
-}
-html[data-theme="ep-bc1"] .bc-knob-white {
-  background: radial-gradient(circle at 50% 38%, #fbfbf8 0%, #dcdcd6 100%);
-  border-color: #aeaea8;
-}
-html[data-theme="ep-bc1"] .bc-knob-ptr {
-  position: absolute;
-  top: 3px;
-  left: 50%;
-  width: 2px;
-  height: 9px;
-  margin-left: -1px;
-  border-radius: 1px;
-  background: #34342f;
-  transform-origin: 50% 11px;
-  transform: rotate(var(--knob-angle, 0deg));
-  transition: transform 220ms cubic-bezier(0.34, 1.3, 0.64, 1);
-}
-
-/* ── Daily quote → the same 7-segment LED module as the readouts
-   One smoked strip under the pad, right-justified on the pad's column so
-   the two modules share a right edge and a width knob. Rows are built in
-   app.js from recipe.js wrapQuote lines, so a quote wraps identically in
-   the split-flap and LED formats. The board above is hidden here, which is
-   why its dot-matrix styling was deleted rather than overridden. */
-html[data-theme="ep-bc1"] .quote-zone { padding: 0; }
-/* No panel padding in this theme: the LED glass then starts and ends on
-   exactly the same x as the pad above it, instead of being inset. */
-html[data-theme="ep-bc1"] .panel-quote.panel { padding: 0; }
-html[data-theme="ep-bc1"] .bc-quotemod {
-  display: block;
-  position: relative;
-  /* the quote zone centres its children, so the module has to be told to
-     fill the panel - otherwise it shrinks to the text and floats between
-     the pad's edges instead of lining up with them */
-  width: 100%;
-}
-html[data-theme="ep-bc1"] #quote-board { display: none; }
-html[data-theme="ep-bc1"] .panel-quote {
-  order: 3;                       /* under the pad, where the buttons were */
-  width: min(var(--bc-pad-w, 52%), calc(100% - 1.7rem));
-  margin-left: auto;              /* right edge shared with the pad */
-  margin-right: 0.85rem;          /* the pad's plate margin, so the two
-                                     modules end on the same x */
-  margin-top: 0.5rem;
-  width: min(var(--bc-pad-w, 52%), calc(100% - 1.7rem));
-  margin-left: auto;
-  margin-top: 0.5rem;
-}
-html[data-theme="ep-bc1"] .bc-ledbar-quote {
-  /* letters are set smaller than the readout digits - the quote can be
-     four lines of eleven characters, and the module keeps the pad's width */
-  /* sized off the module's own width budget: the pad is 52% of the plate
-     and wrapQuote caps a line at COLS (11) characters, so a cell can be
-     about a fifth of the module - any smaller and words stop being words */
-  --seg-w: clamp(10px, 3.1vw, 26px);
-  --seg-h: clamp(18px, 5.4vw, 46px);
-  --seg-t: clamp(2px, 0.7vw, 5px);
   display: flex;
-  flex-direction: column;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+  color: #1e1e1e;
+  border-bottom: 1px solid #1e1e1e;
+  padding-bottom: 2px;
+  margin-bottom: 5px;
+  user-select: none;
+}
+html[data-theme="ep-bc1"] .bc-silk em { font-style: normal; color: #555; }
+
+/* ── VFD readout ─────────────────────────────────────────────── */
+html[data-theme="ep-bc1"] .flipboard-zone {
+  display: block;
+  padding: 22px 0 0;
+  overflow: visible;
+}
+html[data-theme="ep-bc1"] .bc-vfd {
+  display: grid;
+  grid-template-columns: 1fr 1fr 40px;
+  gap: 14px 12px;
+}
+html[data-theme="ep-bc1"] .bc-cell { display: flex; flex-direction: column; min-width: 0; }
+html[data-theme="ep-bc1"] .bc-cell-meter { grid-column: 3; grid-row: 1 / 3; }
+
+/* smoked glass window + control-grid mesh + a faint top reflection */
+html[data-theme="ep-bc1"] .bc-win {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
   align-items: center;
-  gap: 3px;
-  padding: 7px 7px 6px;
-  margin-bottom: 20px;
+  padding: 10px 12px;
+  overflow: hidden;
+  background: var(--vfd-glass);
+  border-radius: 2px;
+  box-shadow:
+    inset 0 0 0 1px #000,
+    inset 0 6px 14px rgba(0, 0, 0, 0.6),
+    0 1px 0 rgba(255, 255, 255, 0.55);
 }
-html[data-theme="ep-bc1"] .bc-led7-line {
-  display: flex;
-  justify-content: center;
-  gap: 2px;
-}
-/* A word is busier than a three-digit readout, so the unlit bars are dimmer
-   here - otherwise the ghost segments read as part of the letters. */
-html[data-theme="ep-bc1"] .bc-ledbar-quote .s7 {
-  background: rgba(140, 40, 30, 0.14);
-}
-/* tighter bloom than the readout digits: at letter size the wide halo
-   smears neighbouring bars into each other */
-html[data-theme="ep-bc1"] .bc-ledbar-quote .s7.is-on {
-  box-shadow: 0 0 3px rgba(255, 42, 26, 0.62), 0 0 8px rgba(255, 30, 16, 0.18);
-}
-/* The attribution is plate print, not glass print */
-html[data-theme="ep-bc1"] .quote-source {
-  /* clears the module's printed label, which floats below the glass */
-  margin: 20px 0 0;
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: clamp(6.5px, 1.7vw, 9px);
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--chassis-silk);
-}
-
-/* ── Batch carafe gauge ────────────────────────────────────────
-   A silhouette cut into the plate. --fill-h is the total output as a
-   fraction of the 1 L max batch and --hot-h where the hot brew ends and
-   the ice band begins, both written by renderHardware() in app.js. The
-   same clip-path on glass, liquid and graduations keeps them aligned. */
-html[data-theme="ep-bc1"] .bc-field-carafe .bc-carafe { margin-top: 1px; }
-html[data-theme="ep-bc1"] .bc-carafe {
-  --carafe-clip: polygon(38% 0, 62% 0, 62% 15%, 84% 28%, 100% 44%, 100% 100%, 0 100%, 0 44%, 16% 28%, 38% 15%);
-  position: relative;
-  display: block;
-  width: clamp(15px, 3.8vw, 26px);
-  height: clamp(19px, 4.7vw, 32px);
-  flex: 0 0 auto;
-}
-html[data-theme="ep-bc1"] .bc-carafe::before {
-  content: '';
+html[data-theme="ep-bc1"] .bc-win::before,
+html[data-theme="ep-bc1"] .bc-win::after {
+  content: "";
   position: absolute;
   inset: 0;
-  clip-path: var(--carafe-clip);
-  background: linear-gradient(180deg, #1a1112 0%, #0b0708 100%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-}
-html[data-theme="ep-bc1"] .bc-carafe-fill {
-  position: absolute;
-  inset: 0;
-  clip-path: var(--carafe-clip);
-  background: linear-gradient(to top,
-    #e64d0c 0,
-    #ff6a2a var(--hot-h, 0%),
-    #b02e1b var(--hot-h, 0%),
-    #8e2415 var(--fill-h, 0%),
-    transparent var(--fill-h, 0%));
-  filter: drop-shadow(0 0 5px rgba(255, 72, 0, 0.45));
-  transition: background 260ms ease;
-}
-/* graduations on top of the liquid, plus the max-batch line */
-html[data-theme="ep-bc1"] .bc-carafe::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  clip-path: var(--carafe-clip);
-  background:
-    repeating-linear-gradient(to top, transparent 0 7px, rgba(255, 255, 255, 0.22) 7px 8px),
-    linear-gradient(to top, transparent calc(var(--fill-h, 0%) - 1px), rgba(255, 255, 255, 0.55) calc(var(--fill-h, 0%) - 1px) var(--fill-h, 0%), transparent var(--fill-h, 0%));
-  opacity: 0.5;
   pointer-events: none;
 }
+html[data-theme="ep-bc1"] .bc-win::before {
+  opacity: 0.5;
+  background: radial-gradient(circle, var(--vfd-mesh) 0.55px, transparent 0.9px) 0 0 / 3px 3px;
+}
+html[data-theme="ep-bc1"] .bc-win::after {
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.08), transparent 40%);
+}
+html[data-theme="ep-bc1"] .bc-cell-lg .bc-win { padding: 14px 12px; }
 
-/* ── SET DOSE pad: the big number pad is the primary input ────── */
-/* --bc-pad-w is the knob the QA previews vary: the pad narrows and stays
-   hard right under the strip, which is where the inspo puts its keypad. */
+/* 7-segment digits: two stacked SVG layers built by app.js (renderVfd).
+   The glow filter sits on the outer <svg>, which every engine supports. */
+html[data-theme="ep-bc1"] .bc-digits { display: grid; --digit-h: var(--digit-sm); }
+html[data-theme="ep-bc1"] .bc-cell-lg .bc-digits { --digit-h: var(--digit-lg); }
+html[data-theme="ep-bc1"] .bc-digits svg {
+  grid-area: 1 / 1;
+  display: block;
+  height: var(--digit-h);
+  width: auto;
+  overflow: visible;
+}
+html[data-theme="ep-bc1"] .vfd-off polygon { fill: var(--vfd-off); }
+html[data-theme="ep-bc1"] .vfd-on polygon { fill: transparent; }
+html[data-theme="ep-bc1"] .vfd-on polygon.on { fill: var(--vfd-core); }
+html[data-theme="ep-bc1"] .vfd-on {
+  filter: drop-shadow(0 0 1.5px var(--vfd-halo)) drop-shadow(0 0 5px var(--vfd-halo));
+}
+/* digits typed on the keypad blink in the DOSE window until ENTER */
+html[data-theme="ep-bc1"] .bc-digits.is-entry .vfd-on { animation: bc-entry-blink 1s step-end infinite; }
+@keyframes bc-entry-blink { 50% { opacity: 0.3; } }
+
+/* BATCH bar meter: fills bottom-up with the batch against 1 L */
+html[data-theme="ep-bc1"] .bc-meter {
+  flex: 1;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 3px;
+  padding: 8px;
+}
+html[data-theme="ep-bc1"] .bc-meter i {
+  flex: 1;
+  border-radius: 1px;
+  background: var(--vfd-off);
+}
+html[data-theme="ep-bc1"] .bc-meter i.on {
+  background: var(--vfd-core);
+  box-shadow: 0 0 3px var(--vfd-halo), 0 0 8px var(--vfd-halo);
+}
+
+/* ── SET DOSE keypad (phone order) ──────────────────────────── */
 html[data-theme="ep-bc1"] .bc-pad {
-  display: grid;
-  gap: 6px;
-  /* 82% is the chosen default; QA previews varied this from 40-100% and
-     the pad stayed pinned to the right edge. min() keeps even 100% inside
-     the plate margin so the right edge never jumps. */
-  width: min(var(--bc-pad-w, 52%), calc(100% - 1.7rem));
-  margin: 0.5rem 0.85rem 0;
-  margin-left: auto;
-  padding: 0.45rem 0.55rem;
-  background: linear-gradient(180deg, #d3d2cd 0%, #c2c1bb 100%);
-  border: 1px solid var(--chassis-edge);
-  border-radius: 2px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 1px 3px rgba(0, 0, 0, 0.15);
-}
-html[data-theme="ep-bc1"] .bc-pad-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 0.1rem;
-}
-/* The armed dose is shown by the same 7-segment module as the strip, in
-   its own small lens next to the printed SET DOSE / GRAMS legends. */
-html[data-theme="ep-bc1"] .bc-pad-head .bc-led7-entry {
-  --seg-w: clamp(11px, 3vw, 17px);
-  --seg-h: clamp(19px, 5vw, 28px);
-  --seg-t: clamp(2.2px, 0.6vw, 3.4px);
-  gap: 2px;
-  padding: 4px 7px;
-  background: linear-gradient(180deg, #2b1310 0%, #170a09 60%, #1d0d0b 100%);
-  border: 1px solid var(--glass-edge);
-  border-radius: 2px;
-  box-shadow:
-    inset 0 2px 10px rgba(0, 0, 0, 0.9),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
-    0 1px 0 rgba(255, 255, 255, 0.72);
+  display: block;
+  width: calc(var(--key) * 4 + var(--key-gap-x) * 3);
+  margin: 26px auto 0;
 }
 html[data-theme="ep-bc1"] .bc-keypad {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(4, var(--key));
+  grid-auto-rows: var(--key);
+  gap: var(--key-gap-y) var(--key-gap-x);
+  margin-top: 14px;
 }
-
-/* Shared key language: soft bevel, tiny radius, 1px edge — TE keys */
 html[data-theme="ep-bc1"] .bc-key {
   appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  border-radius: 7px;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--key-h);
-  padding: 0 0.3rem;
-  font-family: var(--font-mono);
-  font-size: 0.95rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  border-radius: 2px;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 6px 7px;
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+  color: #1b1b1b;
+  background: #dcdcd7;
+  box-shadow: inset 0 -3px 0 #b0b0aa, 0 1px 0 #f2f2f0, 0 0 0 1px #9c9c98;
   cursor: pointer;
-  transition: transform 90ms ease, filter 90ms ease;
-  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform 60ms ease, box-shadow 60ms ease;
 }
-html[data-theme="ep-bc1"] .bc-key:active { transform: translateY(1px); filter: brightness(0.93); }
-html[data-theme="ep-bc1"] .bc-key:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+html[data-theme="ep-bc1"] .bc-key small {
+  font-size: 7.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #666;
+}
+html[data-theme="ep-bc1"] .bc-key:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 -1px 0 #b0b0aa, 0 0 0 1px #9c9c98;
+}
+html[data-theme="ep-bc1"] .bc-key:focus-visible { outline: 2px solid #ff5a00; outline-offset: 2px; }
 html[data-theme="ep-bc1"] .bc-key-dark {
-  color: #e9e8e4;
-  background: linear-gradient(180deg, #3b3b3e 0%, #24242a 100%);
-  border: 1px solid #17171a;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(0, 0, 0, 0.3);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+  background: #2c2c2c;
+  color: #eee;
+  box-shadow: inset 0 -3px 0 #111, 0 0 0 1px #111;
 }
-/* ENTER is the orange key that commits the dose */
+html[data-theme="ep-bc1"] .bc-key-dark small { color: #999; }
+html[data-theme="ep-bc1"] .bc-key-dark:active { box-shadow: inset 0 -1px 0 #111, 0 0 0 1px #111; }
 html[data-theme="ep-bc1"] .bc-key-enter {
-  width: 100%;
-  min-height: 38px;
-  font-size: 0.72rem;
-  letter-spacing: 0.16em;
+  grid-column: span 2;
+  background: #ff5a00;
   color: #fff;
-  background: linear-gradient(180deg, #ff6a2a 0%, #e03d00 100%);
-  border: 1px solid #a83400;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 -3px 0 #c84300, 0 0 0 1px #b63c00;
 }
+html[data-theme="ep-bc1"] .bc-key-enter small { color: #ffe0cc; }
+html[data-theme="ep-bc1"] .bc-key-enter:active { box-shadow: inset 0 -1px 0 #c84300, 0 0 0 1px #b63c00; }
 
-/* ── Jog fader: the slider, mirrored to the dose pad ───────────
-   width:auto because the base .controls rule is width:100%, which
-   overflows the chassis once the deck side margins are applied. */
+/* ── DOSE FADER (the slider) ─────────────────────────────────── */
 html[data-theme="ep-bc1"] .controls {
-  width: auto;
-  /* one hardware row: label | fader | LED value — the split-flap stack
-     would push the fader below the fold on a short phone */
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-areas:
-    "lbl sl val"
-    "rng rng rng"
-    "wrn wrn wrn";
-  align-items: center;
-  column-gap: 0.5rem;
-  row-gap: 0.25rem;
-  margin: 0.45rem 0.85rem 0;
-  padding: 0.4rem 0.6rem 0.4rem;
-  background: linear-gradient(180deg, #d1d0cb 0%, #c2c1bb 100%);
-  border: 1px solid var(--chassis-edge);
-  border-radius: 2px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 1px 3px rgba(0, 0, 0, 0.15);
+  width: calc(var(--key) * 4 + var(--key-gap-x) * 3);
+  margin: 28px auto 0;
+  padding: 0 0 calc(12px + env(safe-area-inset-bottom));
+  gap: 0;
 }
-/* the wrapper that pairs label+value in the split-flap layout must not
-   interrupt this grid */
-html[data-theme="ep-bc1"] .control-row { display: contents; }
-html[data-theme="ep-bc1"] .control-label {
-  grid-area: lbl;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 0.66rem;
-  letter-spacing: 0.13em;
-  color: var(--chassis-silk);
-  text-transform: uppercase;
-}
-html[data-theme="ep-bc1"] .control-label::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 6px rgba(255, 72, 0, 0.85);
-}
-html[data-theme="ep-bc1"] .control-value {
-  grid-area: val;
-  font-family: var(--font-mono);
-  font-size: 0.95rem;
-  font-weight: 800;
-  color: var(--led-red);
-  text-shadow: 0 0 7px rgba(255, 42, 26, 0.6);
-  background: linear-gradient(180deg, #1a1011 0%, #0b0708 100%);
-  border: 1px solid #6f6a67;
-  border-radius: 2px;
-  padding: 2px 8px;
-  box-shadow: inset 0 1px 7px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.7);
-}
+html[data-theme="ep-bc1"] .controls > .bc-silk { margin-bottom: 8px; }
 html[data-theme="ep-bc1"] .slider {
-  grid-area: sl;
-  height: 11px;
-  border-radius: 2px;
-  background: linear-gradient(
-    to right,
-    #ff4800 0%,
-    #ff4800 var(--slider-pct, 33%),
-    #2a1c1c var(--slider-pct, 33%),
-    #2a1c1c 100%
-  );
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.72);
+  height: 32px;
+  background: none;
+  border-radius: 0;
+}
+html[data-theme="ep-bc1"] .slider::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 5px;
+  background: #2a2a2a;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+html[data-theme="ep-bc1"] .slider::-moz-range-track {
+  height: 10px;
+  border-radius: 5px;
+  background: #2a2a2a;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 html[data-theme="ep-bc1"] .slider::-webkit-slider-thumb {
-  width: 24px;
-  height: 24px;
-  border-radius: 2px;
-  border: 1px solid #a83400;
-  background-color: #ff4800;
-  background-image:
-    linear-gradient(90deg, transparent 44%, rgba(255, 255, 255, 0.9) 45%, rgba(255, 255, 255, 0.9) 55%, transparent 56%),
-    linear-gradient(180deg, #ff6a2a 0%, #e03d00 100%);
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  width: 32px;
+  height: 32px;
+  margin-top: -11px;
+  border: 0;
+  border-radius: 5px;
+  background:
+    linear-gradient(90deg, transparent 15px, #fff 15px, #fff 17px, transparent 17px) center / 100% 16px no-repeat,
+    #ff5a00;
+  box-shadow: inset 0 -3px 0 #c84300, 0 0 0 1px #9e3500, 0 3px 5px rgba(0, 0, 0, 0.25);
+  transition: none;
 }
-html[data-theme="ep-bc1"] .slider::-webkit-slider-thumb:active { transform: scale(1.06); }
+html[data-theme="ep-bc1"] .slider::-webkit-slider-thumb:active { transform: none; filter: brightness(1.06); }
 html[data-theme="ep-bc1"] .slider::-moz-range-thumb {
-  width: 24px;
-  height: 24px;
-  border-radius: 2px;
-  border: 1px solid #a83400;
-  background-color: #ff4800;
-  background-image:
-    linear-gradient(90deg, transparent 44%, rgba(255, 255, 255, 0.9) 45%, rgba(255, 255, 255, 0.9) 55%, transparent 56%),
-    linear-gradient(180deg, #ff6a2a 0%, #e03d00 100%);
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 5px;
+  background:
+    linear-gradient(90deg, transparent 15px, #fff 15px, #fff 17px, transparent 17px) center / 100% 16px no-repeat,
+    #ff5a00;
+  box-shadow: inset 0 -3px 0 #c84300, 0 0 0 1px #9e3500, 0 3px 5px rgba(0, 0, 0, 0.25);
 }
-html[data-theme="ep-bc1"] .slider-ranges {
-  grid-area: rng;
-  margin-top: 0.1rem;
-  font-family: var(--font-mono);
-  font-size: 7.5px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--chassis-silk);
-  align-items: center;
-}
-html[data-theme="ep-bc1"] .slider-ranges span:first-child { order: 0; }
-html[data-theme="ep-bc1"] .slider-ranges::after {
-  content: '';
-  order: 1;
-  flex: 1 1 auto;
+html[data-theme="ep-bc1"] .slider:focus-visible { outline: 2px solid #ff5a00; outline-offset: 4px; }
+
+/* printed scale: inset by half a cap so ticks line up with the cap centre */
+html[data-theme="ep-bc1"] .bc-scale { display: block; margin: 4px 16px 0; }
+html[data-theme="ep-bc1"] .bc-scale-ticks,
+html[data-theme="ep-bc1"] .bc-scale-nums { display: block; position: relative; }
+html[data-theme="ep-bc1"] .bc-scale-ticks { height: 9px; }
+html[data-theme="ep-bc1"] .bc-scale-ticks i {
+  position: absolute;
+  top: 0;
+  width: 1px;
   height: 5px;
-  margin: 0 0.5rem;
-  background: repeating-linear-gradient(to right, #7f7f79 0 1px, transparent 1px 8px);
-  opacity: 0.6;
+  background: #1e1e1e;
 }
-html[data-theme="ep-bc1"] .slider-ranges span:last-child { order: 2; }
+html[data-theme="ep-bc1"] .bc-scale-ticks i.major { height: 9px; }
+html[data-theme="ep-bc1"] .bc-scale-nums { height: 14px; margin-top: 3px; font-size: 9.5px; color: #333; }
+html[data-theme="ep-bc1"] .bc-scale-nums span { position: absolute; transform: translateX(-50%); }
 
-/* Over-batch warning reads as a lit OVER segment */
+/* Over-batch warning, printed-plate style */
 html[data-theme="ep-bc1"] .warning {
-  grid-area: wrn;
-  border-radius: 2px;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  margin-top: 10px;
+  border-radius: 3px;
+  font-size: 0.72rem;
 }
 
-/* Update banner sits on the chassis, not on black */
+/* Update banner sits on the plate, not on black */
 html[data-theme="ep-bc1"] .update-banner {
   background: #1c1c1e;
-  border-top: 2px solid #ff4800;
+  border-top: 2px solid #ff5a00;
   color: #f0f0ec;
 }
 html[data-theme="ep-bc1"] .update-reload {
-  background: #ff4800;
+  background: #ff5a00;
   color: #fff;
   border-radius: 2px;
-  font-family: var(--font-mono);
 }
 
-/* Narrow phones: keep the windows and the pad inside the plate */
-@media (max-width: 380px) {
-  html[data-theme="ep-bc1"] {
-    --tile-size: clamp(16px, 5.4vw, 32px);
-    --tile-size-quote: clamp(11px, 3vw, 19px);
-    --key-h: 38px;
-    --window-gap: 8px;
-    --label-drop: 12px;
-  }
-  html[data-theme="ep-bc1"] .bc-disp-head { left: 46px; }
-  html[data-theme="ep-bc1"] .bc-ledbar { padding: 5px 6px 4px; gap: 2px; }
-  html[data-theme="ep-bc1"] .bc-field + .bc-field { padding-left: 5px; }
-  html[data-theme="ep-bc1"] .flipboard-zone { padding-top: 76px; }
-  html[data-theme="ep-bc1"] .bc-platter,
-  html[data-theme="ep-bc1"] .bc-disc { width: 64px; height: 64px; }
-  html[data-theme="ep-bc1"] .bc-platter { margin-right: -12px; }
-  /* the legend is print, not a control: drop it before the platter gets
-     pushed off the chassis */
-  html[data-theme="ep-bc1"] .bc-disp-legend { display: none; }
-  html[data-theme="ep-bc1"] .bc-disp-head { left: 12px; }
-  /* short phones: keep the whole deck above the fold */
-  html[data-theme="ep-bc1"] .bc-foot { min-height: 0; }
-  html[data-theme="ep-bc1"] .slider-ranges { display: none; }
-  html[data-theme="ep-bc1"] .bc-key-enter { min-height: 34px; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="ep-bc1"] .bc-digits.is-entry .vfd-on { animation: none; opacity: 0.6; }
+}
+
+/* Narrow phones */
+@media (max-width: 360px) {
+  html[data-theme="ep-bc1"] { --bc-side: 14px; }
+  html[data-theme="ep-bc1"] .bc-vfd { gap: 12px 8px; grid-template-columns: 1fr 1fr 32px; }
+  html[data-theme="ep-bc1"] .bc-win { padding: 9px 8px; }
+  html[data-theme="ep-bc1"] .bc-cell-lg .bc-win { padding: 12px 8px; }
+}
+
+/* Short phones (SE-class): tighten the vertical rhythm so the fader and
+   the over-batch warning stay above the fold */
+@media (max-height: 720px) {
+  html[data-theme="ep-bc1"] { --digit-lg: clamp(30px, 10vw, 38px); --digit-sm: clamp(22px, 6.6vw, 26px); }
+  html[data-theme="ep-bc1"] .panel-top { margin-top: 10px; }
+  html[data-theme="ep-bc1"] .flipboard-zone { padding-top: 14px; }
+  html[data-theme="ep-bc1"] .bc-vfd { row-gap: 10px; }
+  html[data-theme="ep-bc1"] .bc-cell-lg .bc-win { padding: 10px 12px; }
+  html[data-theme="ep-bc1"] .bc-win { padding: 8px 12px; }
+  html[data-theme="ep-bc1"] .bc-pad { margin-top: 16px; }
+  html[data-theme="ep-bc1"] .bc-keypad { margin-top: 10px; }
+  html[data-theme="ep-bc1"] .controls { margin-top: 18px; }
 }

@@ -22,7 +22,7 @@
  *      (so subsequent offline loads get fresh content)
  */
 
-const CACHE_NAME = 'coffee-ratio-v1.1.6';
+const CACHE_NAME = 'coffee-ratio-v1.2.0';
 const ASSETS_TO_CACHE = [
   'index.html',
   'styles.css',

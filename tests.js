@@ -26,8 +26,7 @@ const {
   THEMES,
   resolveTheme,
   getTheme,
-  vuLevelFor,
-  carafeFill
+  vuLevelFor
 } = T;
 
 // Layout comes from recipe.js, the same functions app.js renders with.
@@ -269,27 +268,6 @@ test('vuLevelFor maps grounds 15..67 to 1..6 and handles out-of-range / invalid'
   }
 });
 
-// The BC-1 level meter is the batch carafe: fill = total output against
-// the max batch, split where the hot brew stops and the ice band starts.
-test('carafeFill splits the batch into hot + ice bands of the carafe', () => {
-  const r = recipeFor(30); // 450 ml total, 270 hot / 180 ice of a 1000 ml batch
-  assert.strictEqual(r.total, 450);
-  assert.deepEqual(carafeFill(r.total, r.hot, 1000), { fill: 45, hot: 27, ice: 18 });
-  // hot + ice always reconstruct the fill, whatever the ratio
-  for (const g of [15, 30, 45, 60, 66, 67]) {
-    const rec = recipeFor(g);
-    const c = carafeFill(rec.total, rec.hot, 1000);
-    assert.ok(Math.abs(c.hot + c.ice - c.fill) < 0.02, `bands must sum to fill (${g} g)`);
-    assert.ok(c.fill > 0 && c.fill <= 100);
-  }
-  // over-batch pins the gauge full instead of overflowing it
-  assert.deepEqual(carafeFill(1400, 840, 1000), { fill: 100, hot: 60, ice: 40 });
-  // invalid / empty batch = empty carafe
-  for (const bad of [[null, null, 1000], [0, 0, 1000], [-5, -5, 1000], [NaN, 1, 1000], [500, 300, 0]]) {
-    assert.deepEqual(carafeFill(...bad), { fill: 0, hot: 0, ice: 0 });
-  }
-});
-
 test('index.html exposes theme switcher buttons and styles.css defines ep-bc1', () => {
   const html = fs.readFileSync(path.join(__dirname, 'pwa', 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, 'pwa', 'styles.css'), 'utf8');
@@ -299,27 +277,34 @@ test('index.html exposes theme switcher buttons and styles.css defines ep-bc1', 
   assert.ok(css.includes('data-theme="ep-bc1"'), 'missing ep-bc1 theme CSS');
 });
 
-// "No button that does nothing": the BC-1 chassis must not print fake I/O
+// "No button that does nothing": the BC-1 plate must not print fake I/O
 // legends or mount hardware, and every key it does ship must carry the
 // data attribute app.js wires it with.
 test('BC-1 panel has no decorative pseudo-controls', () => {
   const html = fs.readFileSync(path.join(__dirname, 'pwa', 'index.html'), 'utf8');
-  for (const dead of ['bc-strip', 'bc-mount', 'bc-pip']) {
-    assert.ok(!html.includes(dead), `fake chassis hardware still present: ${dead}`);
+  const app = fs.readFileSync(path.join(__dirname, 'pwa', 'app.js'), 'utf8');
+  for (const dead of ['bc-strip', 'bc-mount', 'bc-pip', 'bc-corner', 'bc-platter', 'bc-knob', 'bc-carafe', 'bc-foot']) {
+    assert.ok(!html.includes(dead), `retired chassis hardware still present: ${dead}`);
   }
   const keys = [...html.matchAll(/<button[^>]*class="[^"]*bc-key[^"]*"[^>]*>/g)].map((m) => m[0]);
-  assert.ok(keys.length >= 12, `expected a full keypad + transport row, found ${keys.length}`);
+  assert.strictEqual(keys.length, 15, `expected 10 digits + CLR/-1/+1/DEFAULT/ENTER, found ${keys.length}`);
   for (const key of keys) {
-    assert.ok(
-      /data-bc-(digit|fn|preset)=/.test(key),
-      `BC-1 key has no action wired: ${key}`
-    );
+    assert.ok(/data-bc-(digit|fn)=/.test(key), `BC-1 key has no action wired: ${key}`);
   }
-  // the carafe gauge is the level meter, so it needs its fill element
-  assert.ok(html.includes('id="bc-carafe"') && html.includes('bc-carafe-fill'), 'missing carafe gauge');
+  // every function key has a case in deckAction
+  for (const fn of new Set(keys.map((k) => (k.match(/data-bc-fn="([a-z]+)"/) || [])[1]).filter(Boolean))) {
+    assert.ok(app.includes(`case '${fn}':`), `data-bc-fn="${fn}" is not handled in app.js`);
+  }
 });
 
-// The inspo's readout is 7-segment LED, so the digit table has to be right
+// The keypad follows a phone layout: 1-2-3 on the top row, 0 at the bottom.
+test('BC-1 keypad is in phone order', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'pwa', 'index.html'), 'utf8');
+  const digits = [...html.matchAll(/data-bc-digit="(\d)"/g)].map((m) => m[1]).join('');
+  assert.strictEqual(digits, '1234567890');
+});
+
+// The inspo's readout is 7-segment, so the digit table has to be right
 // or the panel shows wrong numbers in a font nobody can misread.
 test('themes.sevenSeg lights the correct bars', () => {
   // sevenSeg returns one bar-code per character, in SEVEN_SEG_ORDER terms
@@ -337,92 +322,53 @@ test('themes.sevenSeg lights the correct bars', () => {
   assert.deepStrictEqual(T.sevenSeg('450'), ['bcfg', 'acdfg', 'abcdef']);
 });
 
-// The daily quote prints on the same 7-segment module as the readouts, so
-// the alphabet has to exist - and two letters may never light the same bars.
-test('seven-segment alphabet spells every quote without ambiguity', () => {
-  const glyphs = {};
-  for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
-    const g = [...T.segmentsFor(ch)].sort().join('');
-    assert.ok(g, `letter ${ch} has no glyph`);
-    if (glyphs[g]) assert.fail(`${ch} and ${glyphs[g]} light the same bars`);
-    glyphs[g] = ch;
+test('batchBars lights the BATCH meter against the 1 L max', () => {
+  assert.strictEqual(T.batchBars(450, 1000, 8), 4);   // 30 g default
+  assert.strictEqual(T.batchBars(225, 1000, 8), 2);   // 15 g minimum
+  assert.strictEqual(T.batchBars(1000, 1000, 8), 8);
+  assert.strictEqual(T.batchBars(1005, 1000, 8), 8);  // over-batch pins full
+  assert.strictEqual(T.batchBars(10, 1000, 8), 1);    // any real batch shows
+  for (const bad of [[0, 1000], [-5, 1000], [NaN, 1000], [500, 0], [500, 1000, 0]]) {
+    assert.strictEqual(T.batchBars(...bad), 0);
   }
-  // every character in the quote pool maps to something. Space and the
-  // apostrophe are deliberate gaps (a 7-segment module has no tick).
-  const charset = new Set();
-  QUOTES.forEach((q) => q.text.toUpperCase().split('').forEach((c) => charset.add(c)));
-  const unmapped = [...charset].filter((c) => T.segmentsFor(c) === '' && c !== ' ' && c !== "'");
-  assert.deepStrictEqual(unmapped, [], 'quote characters with no glyph');
-  // . and , use the decimal-point bar, which app.js builds into a readout
-  // only when its text asks for it - the dose strip never grows a stray dot
-  assert.strictEqual(T.segmentsFor('.'), T.SEVEN_SEG_DOT);
-  assert.strictEqual(T.segmentsFor(','), T.SEVEN_SEG_DOT);
-  assert.strictEqual(T.SEVEN_SEG_DOT, 'h');
-  // lowercase resolves through the uppercase table
-  assert.strictEqual(T.segmentsFor('s'), T.segmentsFor('S'));
 });
 
-test('BC-1 prints the quote on the LED module, right-justified on the pad column', () => {
-  const html = fs.readFileSync(path.join(__dirname, 'pwa', 'index.html'), 'utf-8');
-  const app = fs.readFileSync(path.join(__dirname, 'pwa', 'app.js'), 'utf-8');
-  const css = fs.readFileSync(path.join(__dirname, 'pwa', 'styles.css'), 'utf-8');
-
-  assert.ok(/class="bc-quotemod"/.test(html) && /id="bc-quote-led"/.test(html), 'LED quote module missing from the markup');
-  assert.ok(/function setQuoteLed\(/.test(app), 'app.js has no LED quote renderer');
-  assert.ok(/setQuoteLed\(wrapQuote\(/.test(app), 'the LED quote is never fed wrapQuote lines');
-  assert.ok(/bcQuoteLedEl = document.getElementById\('bc-quote-led'\)/.test(app), 'LED quote element never looked up');
-
-  // the split-flap DATA window is retired in this theme, along with its styling
-  assert.ok(/html\[data-theme="ep-bc1"\] #quote-board \{ display: none; \}/.test(css), 'DATA board not hidden');
-  for (const dead of ['quote-board::before', 'quote-board::after', 'quote-board .tile-front']) {
-    assert.ok(!css.includes(dead), `dead DATA-window styling left behind: ${dead}`);
-  }
-  // the module exists only in BC-1
-  assert.ok(/\.bc-quotemod,\r?\n\.bc-pad \{ display: none; \}/.test(css), 'quote module is not hidden by default');
-
-  // one width knob drives both modules, and both pin to the same right edge
-  const quoteRule = css.match(/html\[data-theme="ep-bc1"\] \.panel-quote \{[^}]*\}/);
-  assert.ok(quoteRule, 'no BC-1 rule for .panel-quote');
-  assert.ok(/margin-left: auto/.test(quoteRule[0]), 'quote is not right-justified');
-  assert.ok(/margin-right: 0\.85rem/.test(quoteRule[0]), 'quote does not pin to the pad plate margin');
-  assert.ok(/--bc-pad-w/.test(quoteRule[0]), 'quote width does not follow the pad knob');
-  assert.ok(/\.s7-h \{/.test(css), 'no geometry for the decimal-point bar');
-});
-
-test('BC-1 LED strip is wired end to end', () => {
+// The BC-1 readout is a VFD: one glass window per value, the name printed
+// on the plate above it, DOSE and HOT sharing the large top row.
+test('BC-1 VFD readout is wired end to end', () => {
   const html = fs.readFileSync(path.join(__dirname, 'pwa', 'index.html'), 'utf8');
   const app = fs.readFileSync(path.join(__dirname, 'pwa', 'app.js'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, 'pwa', 'styles.css'), 'utf8');
 
-  const ids = [...html.matchAll(/class="bc-led7" id="(bc-7-[a-z]+)"/g)].map((m) => m[1]);
-  assert.strictEqual(ids.length, 5, `expected 5 LED fields (4 main + 1 mini), found ${ids.length}`);
-  // the ratio field was removed by the user - it never changed, so it read
-  // as decoration rather than as a measurement
-  assert.ok(!html.includes('bc-7-ratio'), 'ratio field came back');
-  for (const id of ids) {
-    assert.ok(app.includes(`'${id}'`), `app.js never paints #${id}`);
-  }
-  // the armed dose uses the same 7-segment module as the strip
-  assert.ok(/class="bc-led7 bc-led7-entry" id="bc-entry"/.test(html), 'dose entry is not a 7-segment module');
-  assert.ok(/renderLed\(bcEntryEl/.test(app), 'app.js does not render the dose entry as segments');
-  // all seven bars need geometry, and the platter must have a spin state
-  for (const bar of ['a', 'b', 'c', 'd', 'e', 'f', 'g']) {
-    const lit = css.includes(`.s7-${bar} {`) || css.includes(`.s7-${bar},`);
-    assert.ok(lit, `no CSS geometry for segment ${bar}`);
-  }
-  assert.ok(css.includes('.bc-platter.is-spinning'), 'platter has no spin state');
-  assert.ok(app.includes("'is-spinning'"), 'app.js never spins the platter');
+  const ids = [...html.matchAll(/class="bc-digits" id="(bc-v-[a-z]+)"/g)].map((m) => m[1]);
+  assert.deepStrictEqual(ids, ['bc-v-dose', 'bc-v-hot', 'bc-v-ice', 'bc-v-totl']);
+  for (const id of ids) assert.ok(app.includes(`'${id}'`), `app.js never paints #${id}`);
+  assert.ok(html.includes('id="bc-meter"') && app.includes("'bc-meter'"), 'BATCH meter not wired');
+  assert.ok(/batchBars\(r\.total/.test(app), 'BATCH meter is not driven by the batch total');
 
-  // readout chrome removed when the strip replaced it must stay removed
-  for (const dead of ['bc-readouts', 'bc-readout-carafe', 'bc-silk-stack', 'bc-disc-clamp']) {
-    assert.ok(!html.includes(dead) && !css.includes(dead), `stale readout chrome: ${dead}`);
+  // DOSE and HOT are the two large windows (same size, same row)
+  const large = [...html.matchAll(/<div class="bc-cell bc-cell-lg">\s*<span class="bc-silk">([A-Z]+)/g)].map((m) => m[1]);
+  assert.deepStrictEqual(large, ['DOSE', 'HOT']);
+  // labels are printed on the plate: one rule-underlined silk per window
+  assert.strictEqual((html.match(/<span class="bc-silk">/g) || []).length, 7, '5 window labels + SET DOSE + DOSE FADER');
+  assert.ok(/\.bc-silk \{[^}]*border-bottom: 1px solid/.test(css), 'silkscreen labels have no underline rule');
+  // the old red LED strip is gone
+  for (const dead of ['bc-ledbar', 'bc-led7', 'bc-field', 'renderLed(', 'bc-quotemod', 'setQuoteLed']) {
+    assert.ok(!html.includes(dead) && !app.includes(dead) && !css.includes(dead), `stale LED strip code: ${dead}`);
   }
-  // one smoked window, fields only on the glass, names printed on the plate
-  assert.ok(/class="bc-ledbar"/.test(html), 'LED strip missing');
-  // 5 strip field names + the carafe's MAX 1 L + the quote module's print
-  assert.strictEqual((html.match(/class="bc-field-label"/g) || []).length, 7, 'expected 5 field names + MAX 1 L + the quote print');
-  const labelRule = css.match(/\.bc-field-label \{[^}]*\}/);
-  assert.ok(labelRule && /top: calc\(100%/.test(labelRule[0]), 'field labels are not printed below the glass');
+  // typed digits show (blinking) in the DOSE window until ENTER
+  assert.ok(/renderVfd\(vfdFields\.dose, entry\.padStart/.test(app), 'keypad entry is not shown in the DOSE window');
+});
+
+// The quote is retired in this theme; the slider survives as the fader.
+test('BC-1 hides the quote and keeps the slider as a fader with a printed scale', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'pwa', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, 'pwa', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, 'pwa', 'styles.css'), 'utf8');
+  assert.ok(/html\[data-theme="ep-bc1"\] \.panel-quote,/.test(css), 'quote panel is not hidden in BC-1');
+  assert.ok(html.includes('id="grounds-slider"'), 'slider missing');
+  assert.ok(html.includes('id="bc-scale-ticks"') && /function buildFaderScale\(/.test(app), 'fader scale not built');
+  assert.ok(/html\[data-theme="ep-bc1"\] \.slider::-webkit-slider-thumb/.test(css), 'fader cap not styled');
 });
 
 // The user asked for the CUE memories and transport keys gone: nothing in

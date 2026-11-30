@@ -39,7 +39,7 @@
     {
       id: 'ep-bc1',
       label: 'BC-1',
-      themeColor: '#c9c9c4',
+      themeColor: '#c9cacb',
       layout: 'chassis',
       scrambleMode: 'led',
       scrambleColors: ['#ff2a1a', '#ff551a', '#c91810', '#ff7a1a', '#ff2a1a'],
@@ -62,10 +62,9 @@
   }
 
   // ── BC-1 hardware deck: pure helpers ─────────────────────────
-  // The BC-1 theme adds a physical keypad (digits + ENTER), jog/step
-  // transport keys and CUE preset keys on top of the slider. All the
-  // number handling lives here so the tests can exercise it.
-  const CUE_PRESETS = [15, 30, 67]; // CUE 1/2/3 dose memories, in grams
+  // The BC-1 theme adds a phone-order keypad (digits, CLR, ±1 g,
+  // DEFAULT 30, ENTER) on top of the slider. All the number handling
+  // lives here so the tests can exercise it.
   const ENTRY_MAX_DIGITS = 3;
 
   /** Round to an integer inside [min..max]; invalid input falls back to min. */
@@ -110,44 +109,24 @@
   }
 
   /**
-   * Seven-segment encoding for the BC-1 LED readout. Segment layout:
+   * Seven-segment encoding for the BC-1 VFD readout. Segment layout:
    *   aaa       a = top, b = top-right, c = bottom-right, d = bottom,
-   *  f   b     e = bottom-left, f = top-left, g = middle, h = decimal
-   *  g   c     point (only built into a readout when the text needs it)
-   *  e   d     A dash is the middle bar only; space / unsupported chars
-   *  ddd  .    light nothing (the CSS keeps unlit segments faintly
-   *            visible, exactly like a real LED module).
-   *
-   * The letters exist because the daily quote is printed on this same
-   * module, and a 7-segment module simply cannot draw the latin alphabet
-   * faithfully - these are the classic LED approximations. They are kept
-   * mutually distinct (tests.js asserts it) so a quote can never show two
-   * different letters as the same glyph. Letters may borrow a digit's
-   * shape (O/0, S/5) because a quote never contains digits and a readout
-   * never contains letters.
+   *  f   b     e = bottom-left, f = top-left, g = middle.
+   *  g   c     A dash is the middle bar only; space / unsupported chars
+   *  e   d     light nothing (app.js keeps unlit segments faintly
+   *   ddd      visible, exactly like a real VFD).
    */
   const SEVEN_SEG = {
     '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg',
     '5': 'acdfg', '6': 'acdefg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg',
-    '-': 'g', ' ': '',
-    'A': 'abcefg', 'B': 'bcdefg', 'C': 'adef', 'D': 'bcdeg', 'E': 'adefg',
-    'F': 'aefg', 'G': 'acdef', 'H': 'bcefg', 'I': 'cf', 'J': 'bcde',
-    'K': 'cefg', 'L': 'def', 'M': 'bcef', 'N': 'ceg', 'O': 'cdef',
-    'P': 'abefg', 'Q': 'bcdef', 'R': 'eg', 'S': 'acdfg', 'T': 'defg',
-    'U': 'cde', 'V': 'cef', 'W': 'cdeg', 'X': 'bceg', 'Y': 'cdfg',
-    'Z': 'abdg',
-    // Punctuation: one dot stands in for . , and : because the module has a
-    // single decimal point; an apostrophe has no glyph and reads as a gap.
-    '.': 'h', ',': 'h', ':': 'h', '?': 'abcg', '!': 'bch', '\'': ''
+    '-': 'g', ' ': ''
   };
   const SEVEN_SEG_ORDER = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
-  /** Decimal point, appended to a readout's bars only when its text needs it. */
-  const SEVEN_SEG_DOT = 'h';
 
   /** Segments to light for one character ('' when it has no glyph). */
   function segmentsFor(char) {
     const ch = String(char);
-    return SEVEN_SEG[ch] || SEVEN_SEG[ch.toUpperCase()] || '';
+    return SEVEN_SEG[ch] || '';
   }
 
   /** Encode a whole readout string, e.g. '450' -> ['ab','abdeg','abcdefg']. */
@@ -155,35 +134,15 @@
     return String(text).split('').map(segmentsFor);
   }
 
-  function round2(n) {
-    return Math.round(n * 100) / 100;
-  }
-
   /**
-   * Batch gauge geometry for the BC-1 carafe: how full the carafe is,
-   * and where the hot brew stops and the ice band starts — both as
-   * percentages of the carafe height (hot sits on the bottom, ice on top).
-   * An invalid or empty batch reads as an empty carafe (all zeros); an
-   * over-batch batch pins the gauge full rather than overflowing it.
+   * BATCH bar meter on the BC-1 VFD: how many of `bars` segments to light
+   * for a batch of `total` against `maxBatch`. Any real batch lights at
+   * least one bar; an over-batch pins the meter full; invalid = dark.
    */
-  function carafeFill(total, hot, maxBatch) {
-    const t = Number(total), h = Number(hot), max = Number(maxBatch);
-    if (![t, h, max].every(Number.isFinite) || max <= 0 || t <= 0) {
-      return { fill: 0, hot: 0, ice: 0 };
-    }
-    const fill = round2((Math.min(t, max) / max) * 100); // over-batch pins full
-    // the hot/ice split is the recipe's, so clamping the total never
-    // smears one band over the other
-    const hotPct = round2(Math.min(Math.max(h, 0) / t, 1) * fill);
-    return { fill, hot: hotPct, ice: round2(fill - hotPct) };
-  }
-
-  /** Knob pointer angle for a value across [min..max], in degrees. */
-  function knobAngle(value, min, max, from = -135, to = 135) {
-    const v = Number(value), lo = Number(min), hi = Number(max);
-    if (![v, lo, hi].every(Number.isFinite) || hi <= lo) return from;
-    const t = Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
-    return Math.round(from + t * (to - from));
+  function batchBars(total, maxBatch, bars = 8) {
+    const t = Number(total), max = Number(maxBatch), n = Math.floor(Number(bars));
+    if (![t, max, n].every(Number.isFinite) || t <= 0 || max <= 0 || n < 1) return 0;
+    return Math.min(n, Math.max(1, Math.round((t / max) * n)));
   }
 
   /** Map grounds weight (min..max) to an integer VU bar count (1..bars, or 0 if invalid). */
@@ -201,7 +160,6 @@
     STORAGE_KEY,
     DEFAULT_THEME,
     VU_BARS,
-    CUE_PRESETS,
     ENTRY_MAX_DIGITS,
     THEMES,
     resolveTheme,
@@ -212,11 +170,9 @@
     pushEntry,
     entryToGrounds,
     pad3,
-    knobAngle,
-    carafeFill,
+    batchBars,
     SEVEN_SEG,
     SEVEN_SEG_ORDER,
-    SEVEN_SEG_DOT,
     segmentsFor,
     sevenSeg
   };

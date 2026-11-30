@@ -13,32 +13,18 @@
   ── EP/BC-1 chassis (data-theme="ep-bc1") ───────────────────────
    The split-flap DOM is reused; the BC-1 theme re-reads it as hardware
    and adds its own control markup (all BC-1-only chrome is display:none
-   in the split-flap theme). Nothing here is decoration that pretends to
-   be a control — every key on the panel does something:
-   bc-corner                      → 4-dot screw clusters (chassis corners)
-   bc-badge                       → "broadcast series" model legend
-   bc-disp-head                   → legend + DOSE/BATCH indicator knobs +
-                                    the platter (spins while PLAY is latched
-                                    or a dose change cascades)
-   .bc-ledbar                     → ONE smoked red LED strip: four 7-segment
-                                    fields (DOSE g / HOT ml / ICE g /
-                                    TOTL ml), two mini fields (RATIO, BATCH %)
-                                    and the batch carafe as the level bar.
-                                    Silkscreen labels sit under each field
-                                    (user's rule; the real panel prints them
-                                    above with a rule) and the split-flap
-                                    board is hidden underneath, so nothing
-                                    is shown twice
-   .tile-row (JS-built)           → display:contents in FLAP; used by the
-                                    quote grid's DATA window in BC-1
-   bc-pad                         → the big SET DOSE number pad + ENTER; the
-                                    SET DOSE readout is the same 7-segment
-                                    module as the strip
-   panel-quote                    → the DATA quote window; CSS order moves it
-                                    under the pad in BC-1 (the CUE memories
-                                    and transport keys were removed by the
-                                    user, and the ratio field too)
-   bc-foot                        → blank plate below the deck (chassis margin)
+   in the split-flap theme). Every key on the panel does something.
+   .bc-vfd        → VFD readout: separate blue-filter glass windows for
+                    DOSE / HOT (large), ICE / TOTAL, and a BATCH bar meter.
+                    Labels are printed on the plate above each window with
+                    an underline rule, like the real BC-1 panel. Digits are
+                    SVG 7-segment glyphs built by app.js (renderVfd).
+   bc-pad         → SET DOSE keypad in phone order (1-2-3 on top) plus
+                    CLR / -1 / +1 / DEFAULT 30 / ENTER. Typed digits show in
+                    the DOSE window until ENTER.
+   .controls      → the slider, restyled as the DOSE FADER with a printed
+                    15-67 g scale (.bc-scale)
+   The daily quote is hidden in this theme.
    QA: append ?theme=ep-bc1 to force a theme without localStorage.
 -->
 
@@ -67,27 +53,23 @@
         if (id) {
           document.documentElement.dataset.theme = id;
           var meta = document.getElementById('theme-color-meta');
-          if (meta) meta.setAttribute('content', id === 'ep-bc1' ? '#c9c9c4' : '#000000');
+          if (meta) meta.setAttribute('content', id === 'ep-bc1' ? '#c9cacb' : '#000000');
         }
       } catch (_) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=1.1.6">
+  <link rel="stylesheet" href="styles.css?v=1.2.0">
 </head>
 <body>
   <div class="app">
-
-    <!-- ══ EP/BC-1 chassis screw clusters (display:none unless theme=ep-bc1) ══ -->
-    <i class="bc-corner bc-corner-tl" aria-hidden="true"></i>
-    <i class="bc-corner bc-corner-tr" aria-hidden="true"></i>
 
     <!-- PANEL 1 — brand + recipe flipboard, in a lighter-black box -->
     <div class="panel panel-top">
       <header class="brand" role="banner">
         <div class="brand-title">
-          <span class="bc-badge" aria-hidden="true">broadcast series</span>
           <span class="brand-name">BRH</span>
           <span class="brand-sub">Brewhouse</span>
+          <span class="bc-model" aria-hidden="true">EP / BC-1</span>
         </div>
         <div class="theme-switch" role="group" aria-label="Visual theme">
           <button type="button" class="theme-btn" data-theme-choice="split-flap" aria-pressed="true">FLAP</button>
@@ -97,56 +79,30 @@
 
       <!-- SPLIT-FLAP FLIPBOARD — all outputs -->
       <main class="flipboard-zone">
-        <!-- BC-1 only: legend + indicator knobs + the platter (spins while a
-             dose change is cascading or PLAY is latched, stops on STOP) -->
-        <div class="bc-disp-head" aria-hidden="true">
-          <span class="bc-disp-legend">EP/BRH-1 &middot; DIGITAL DISPLAY</span>
-          <span class="bc-knob-row">
-            <span class="bc-knob-slot">
-              <span class="bc-silk">DOSE</span>
-              <i class="bc-knob bc-knob-grey" id="bc-knob-dose"><i class="bc-knob-ptr"></i></i>
-            </span>
-            <span class="bc-knob-slot">
-              <span class="bc-silk">BATCH</span>
-              <i class="bc-knob bc-knob-white" id="bc-knob-batch"><i class="bc-knob-ptr"></i></i>
-            </span>
-          </span>
-          <span class="bc-platter" id="bc-platter"><i class="bc-disc"></i></span>
-        </div>
-
-        <!-- BC-1 readout: one smoked red LED strip holding four 7-segment
-             fields (DOSE g / HOT ml / ICE g / TOTL ml), a mini BATCH %
-             field and the batch carafe as the level bar. The field names
-             print on the plate under the glass, not on the display.
-             The split-flap board underneath is hidden in this theme, so the
-             strip is not duplicating anything; #flipboard-summary still
-             carries the accessible live text. -->
-        <div class="bc-ledbar" aria-hidden="true">
-          <div class="bc-field">
-            <span class="bc-field-label">DOSE g</span>
-            <span class="bc-led7" id="bc-7-dose"></span>
+        <!-- BC-1 VFD readout: one glass window per value, the name printed
+             on the plate above it. The split-flap board underneath is
+             hidden in this theme; #flipboard-summary still carries the
+             accessible live text. -->
+        <div class="bc-vfd" aria-hidden="true">
+          <div class="bc-cell bc-cell-lg">
+            <span class="bc-silk">DOSE<em>g</em></span>
+            <span class="bc-win"><span class="bc-digits" id="bc-v-dose"></span></span>
           </div>
-          <div class="bc-field">
-            <span class="bc-field-label">HOT ml</span>
-            <span class="bc-led7" id="bc-7-hot"></span>
+          <div class="bc-cell bc-cell-lg">
+            <span class="bc-silk">HOT<em>ml</em></span>
+            <span class="bc-win"><span class="bc-digits" id="bc-v-hot"></span></span>
           </div>
-          <div class="bc-field">
-            <span class="bc-field-label">ICE g</span>
-            <span class="bc-led7" id="bc-7-ice"></span>
+          <div class="bc-cell bc-cell-meter">
+            <span class="bc-silk">BATCH</span>
+            <span class="bc-win bc-meter" id="bc-meter"></span>
           </div>
-          <div class="bc-field">
-            <span class="bc-field-label">TOTL ml</span>
-            <span class="bc-led7" id="bc-7-totl"></span>
+          <div class="bc-cell">
+            <span class="bc-silk">ICE<em>g</em></span>
+            <span class="bc-win"><span class="bc-digits" id="bc-v-ice"></span></span>
           </div>
-          <div class="bc-field bc-field-mini">
-            <span class="bc-field-label">BATCH %</span>
-            <span class="bc-led7" id="bc-7-batch"></span>
-          </div>
-          <div class="bc-field bc-field-carafe">
-            <span class="bc-carafe" id="bc-carafe" role="img" aria-label="Batch fill level">
-              <i class="bc-carafe-fill" id="bc-carafe-fill"></i>
-            </span>
-            <span class="bc-field-label">MAX 1 L</span>
+          <div class="bc-cell">
+            <span class="bc-silk">TOTAL<em>ml</em></span>
+            <span class="bc-win"><span class="bc-digits" id="bc-v-totl"></span></span>
           </div>
         </div>
 
@@ -163,13 +119,6 @@
         <div class="board board-quote" id="quote-board">
           <div class="tile-grid" id="quote-grid" aria-hidden="true"></div>
         </div>
-        <!-- BC-1: the quote is printed on the same 7-segment LED module as
-             the readouts (rows are built in app.js from wrapQuote lines).
-             The board above is display:none in that theme. -->
-        <div class="bc-quotemod">
-          <div class="bc-ledbar bc-ledbar-quote" id="bc-quote-led" aria-hidden="true"></div>
-          <span class="bc-field-label">Quote · Daily</span>
-        </div>
         <p class="sr-only" id="quote-summary"></p>
         <p class="quote-source" id="quote-source" aria-live="polite"></p>
       </section>
@@ -178,36 +127,32 @@
     <!-- Spacer — absorbs leftover height so both boards stay grouped at top -->
     <div class="board-spacer" aria-hidden="true"></div>
 
-    <!-- ══ EP/BC-1 DOSE PAD — the big number pad is the primary way to
-         set the dose (the jog fader below mirrors it) ══ -->
+    <!-- ══ EP/BC-1 DOSE PAD — phone-order keypad; the fader below mirrors it ══ -->
     <section class="bc-pad" aria-label="Grounds dose pad">
-      <div class="bc-pad-head">
-        <span class="bc-silk">SET DOSE</span>
-        <span class="bc-led7 bc-led7-entry" id="bc-entry" aria-hidden="true"></span>
-        <span class="bc-silk">GRAMS</span>
-      </div>
+      <span class="bc-silk">SET DOSE<em>15 – 67 g</em></span>
       <div class="bc-keypad" role="group" aria-label="Grounds entry keypad">
-        <button type="button" class="bc-key bc-key-dark" data-bc-digit="7">7</button>
-        <button type="button" class="bc-key bc-key-dark" data-bc-digit="8">8</button>
-        <button type="button" class="bc-key bc-key-dark" data-bc-digit="9">9</button>
-        <button type="button" class="bc-key bc-key-dark" data-bc-digit="4">4</button>
-        <button type="button" class="bc-key bc-key-dark" data-bc-digit="5">5</button>
-        <button type="button" class="bc-key bc-key-dark" data-bc-digit="6">6</button>
-        <button type="button" class="bc-key bc-key-dark" data-bc-digit="1">1</button>
-        <button type="button" class="bc-key bc-key-dark" data-bc-digit="2">2</button>
-        <button type="button" class="bc-key bc-key-dark" data-bc-digit="3">3</button>
-        <button type="button" class="bc-key bc-key-dark" data-bc-fn="toc" aria-label="Table of contents: load the 30 gram default dose">T</button>
-        <button type="button" class="bc-key bc-key-dark" data-bc-fn="ok" aria-label="Commit the typed dose">O</button>
-        <button type="button" class="bc-key bc-key-dark" data-bc-fn="clr" aria-label="Clear the typed dose">C</button>
+        <button type="button" class="bc-key" data-bc-digit="1">1</button>
+        <button type="button" class="bc-key" data-bc-digit="2">2</button>
+        <button type="button" class="bc-key" data-bc-digit="3">3</button>
+        <button type="button" class="bc-key bc-key-dark" data-bc-fn="clr" aria-label="Clear the typed dose"><small>CLR</small>C</button>
+        <button type="button" class="bc-key" data-bc-digit="4">4</button>
+        <button type="button" class="bc-key" data-bc-digit="5">5</button>
+        <button type="button" class="bc-key" data-bc-digit="6">6</button>
+        <button type="button" class="bc-key bc-key-dark" data-bc-fn="dec" aria-label="Decrease dose by 1 gram"><small>-1 g</small>&minus;</button>
+        <button type="button" class="bc-key" data-bc-digit="7">7</button>
+        <button type="button" class="bc-key" data-bc-digit="8">8</button>
+        <button type="button" class="bc-key" data-bc-digit="9">9</button>
+        <button type="button" class="bc-key bc-key-dark" data-bc-fn="inc" aria-label="Increase dose by 1 gram"><small>+1 g</small>+</button>
+        <button type="button" class="bc-key bc-key-dark" data-bc-fn="toc" aria-label="Load the 30 gram default dose"><small>DEFAULT</small>30</button>
+        <button type="button" class="bc-key" data-bc-digit="0">0</button>
+        <button type="button" class="bc-key bc-key-enter" data-bc-fn="enter" aria-label="Commit the typed dose"><small>ENTER</small>&#8629;</button>
       </div>
-      <button type="button" class="bc-key bc-key-enter" data-bc-fn="enter">ENTER</button>
     </section>
 
-    <!-- The daily quote sits below the pad in this theme (CSS order), which
-         is where the CUE / transport rows used to be. -->
 
     <!-- CONTROLS — bottom third (NOT flipboard style) -->
     <section class="controls">
+      <span class="bc-silk">DOSE FADER<em>g</em></span>
       <div class="control-row">
         <span class="control-label">Grounds</span>
         <span class="control-value" id="grounds-display">30 g</span>
@@ -222,6 +167,11 @@
         value="30"
         aria-label="Coffee grounds in grams"
       >
+      <!-- BC-1: printed fader scale (positions computed from min/max) -->
+      <div class="bc-scale" aria-hidden="true">
+        <span class="bc-scale-ticks" id="bc-scale-ticks"></span>
+        <span class="bc-scale-nums" id="bc-scale-nums"></span>
+      </div>
       <div class="slider-ranges">
         <span>15 g</span>
         <span>67 g</span>
@@ -237,15 +187,12 @@
       </div>
     </section>
 
-    <!-- ══ Blank plate below the deck — chassis margin, absorbs slack ══ -->
-    <div class="bc-foot" aria-hidden="true"></div>
-
   </div>
 
-  <script src="version.js?v=1.1.6"></script>
-  <script src="recipe.js?v=1.1.6"></script>
-  <script src="themes.js?v=1.1.6"></script>
-  <script src="app.js?v=1.1.6"></script>
+  <script src="version.js?v=1.2.0"></script>
+  <script src="recipe.js?v=1.2.0"></script>
+  <script src="themes.js?v=1.2.0"></script>
+  <script src="app.js?v=1.2.0"></script>
 
   <!-- Update-available banner (filled by the update check in app.js) -->
   <div id="update-banner" class="update-banner" hidden>

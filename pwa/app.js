@@ -22,9 +22,9 @@
     COLS, ROWS, GAP_COLS, STATIC_CHARS, BREW_RATIO, ICE_PERCENT, MAX_BATCH_GRAMS
   } = window.Recipe;
   const {
-    STORAGE_KEY, VU_BARS, CUE_PRESETS, resolveTheme, getTheme, vuLevelFor,
-    clampGrounds, stepGrounds, pushEntry, entryToGrounds, pad3, knobAngle, carafeFill,
-    sevenSeg, SEVEN_SEG_ORDER, SEVEN_SEG_DOT
+    STORAGE_KEY, VU_BARS, resolveTheme, getTheme, vuLevelFor,
+    clampGrounds, stepGrounds, pushEntry, entryToGrounds, pad3, batchBars,
+    sevenSeg, SEVEN_SEG_ORDER
   } = window.Themes;
 
   // ── Split-flap & LED display constants ───────────────────────
@@ -398,8 +398,6 @@
   // random characters while flipping), so these carry the real content.
   const boardSummaryEl = document.getElementById('flipboard-summary');
   const quoteSummaryEl = document.getElementById('quote-summary');
-  // BC-1 prints the quote on the LED strip's module instead of on a board
-  const bcQuoteLedEl = document.getElementById('bc-quote-led');
 
   currentGrounds = parseInt(groundsSlider.value, 10) || 30;
   const SLIDER_MIN = parseInt(groundsSlider.min, 10) || 15;
@@ -448,139 +446,142 @@
   }
 
   // ── EP/BC-1 hardware deck ────────────────────────────
-  // The BC-1 theme bolts a physical control panel under the display.
-  // Everything on it does something (there are no decorative keys or
-  // fake I/O legends on this chassis):
-  //   keypad 0-9 + ENTER  → type a dose (e.g. 3 · 5 · ENTER = 35 g)
-  //   T O C               → TOC = load the 30 g default ("table of contents")
-  //                       → O  = OK, same as ENTER · C = clear the entry
-  //   CUE 1/2/3           → dose memories (15 / 30 / 60 g)
-  //   |◀ ▶|               → ±1 g · JOG → +5 g, wrapping at the slider ends
-  //   STOP               → clear the entry buffer
-  //   PLAY               → blank the display, replay the full cascade and
-  //                       latch the platter spinning (STOP unlatches it)
-  //   DOSE / BATCH knobs → indicators, driven by grounds and total output
-  //   carafe             → batch fill gauge (hot band + ice band)
-  // They are always in the DOM (hidden in the split-flap theme), so the
-  // wiring is unconditional and the split-flap theme is untouched.
-  const bcEntryEl = document.getElementById('bc-entry');
-  const knobDoseEl = document.getElementById('bc-knob-dose');
-  const knobBatchEl = document.getElementById('bc-knob-batch');
-  const carafeEl = document.getElementById('bc-carafe');
-  // The BC-1 LED strip: one smoked red window of 7-segment fields, filled
-  // from the same recipe values the flipboard animates.
-  const ledFields = {
-    dose: document.getElementById('bc-7-dose'),
-    hot: document.getElementById('bc-7-hot'),
-    ice: document.getElementById('bc-7-ice'),
-    totl: document.getElementById('bc-7-totl'),
-    batch: document.getElementById('bc-7-batch')
+  // The BC-1 theme bolts a control panel under a VFD readout. Every key
+  // does something (no decorative keys on this plate):
+  //   keypad 0-9 + ENTER  → type a dose (3 · 5 · ENTER = 35 g); the typed
+  //                         digits blink in the DOSE window until ENTER
+  //   CLR                 → clear the typed entry
+  //   −1 g / +1 g         → step the dose by one gram
+  //   DEFAULT 30          → load the 30 g default
+  //   DOSE FADER          → the slider, restyled; it mirrors the pad
+  // Always in the DOM (hidden in the split-flap theme), so the wiring is
+  // unconditional and the split-flap theme is untouched.
+  const VFD_BARS = 8;
+  const vfdFields = {
+    dose: document.getElementById('bc-v-dose'),
+    hot: document.getElementById('bc-v-hot'),
+    ice: document.getElementById('bc-v-ice'),
+    totl: document.getElementById('bc-v-totl')
   };
-  const platterEl = document.getElementById('bc-platter');
-  let seekTimer = null;
+  const meterEl = document.getElementById('bc-meter');
   // Every BC-1 key declares its action in a data attribute, so the wiring
-  // stays one loop (keypad + ENTER only: the panel has no transport keys).
+  // stays one loop.
   const deckBtns = Array.from(document.querySelectorAll('[data-bc-digit], [data-bc-fn]'));
 
-  /** Build (or re-light) one row of 7-segment digits, e.g. '450'. */
-  function renderLed(el, text) {
-    if (!el) return;
-    const codes = sevenSeg(text);
-    // The decimal point bar only exists in readouts that use it, so the
-    // dose strip never grows a stray dot. Rebuild when the bar set changes.
-    const dotKey = codes.some((c) => c.indexOf(SEVEN_SEG_DOT) !== -1) ? 'dot' : '';
-    const order = dotKey ? SEVEN_SEG_ORDER.concat(SEVEN_SEG_DOT) : SEVEN_SEG_ORDER;
-    if (el.childElementCount !== codes.length || (el.dataset.ledBars || '') !== dotKey) {
-      el.textContent = '';
-      el.dataset.ledBars = dotKey;
-      for (let i = 0; i < codes.length; i++) {
-        const digit = document.createElement('span');
-        digit.className = 'd7';
-        for (const seg of order) {
-          const bar = document.createElement('i');
-          bar.className = `s7 s7-${seg}`;
-          bar.dataset.seg = seg;
-          digit.appendChild(bar);
-        }
-        el.appendChild(digit);
+  // VFD 7-segment glyph geometry, in a 100-unit-tall viewBox: thin bars
+  // with pointed ends, a small gap where bars meet, and an 8° slant like
+  // the BC-1 readout. Each field is two stacked SVGs — every bar drawn dim
+  // (unlit phosphor) under a lit layer that carries the glow filter.
+  const VFD_H = 100;
+  const VFD_W = 52;      // digit width
+  const VFD_T = 9.5;     // bar thickness
+  const VFD_GAP = 3.3;   // gap between bar ends
+  const VFD_PITCH = 74;  // digit advance
+  const VFD_SKEW = Math.tan((8 * Math.PI) / 180);
+
+  function vfdDigitBars(ox) {
+    const t = VFD_T, g = VFD_GAP, h = VFD_H;
+    const l = ox + t / 2, r = ox + VFD_W - t / 2;
+    const top = t / 2, mid = h / 2, bot = h - t / 2;
+    const H = (x1, x2, y) =>
+      `${x1},${y} ${x1 + t / 2},${y - t / 2} ${x2 - t / 2},${y - t / 2} ${x2},${y} ${x2 - t / 2},${y + t / 2} ${x1 + t / 2},${y + t / 2}`;
+    const V = (x, y1, y2) =>
+      `${x},${y1} ${x + t / 2},${y1 + t / 2} ${x + t / 2},${y2 - t / 2} ${x},${y2} ${x - t / 2},${y2 - t / 2} ${x - t / 2},${y1 + t / 2}`;
+    return {
+      a: H(l + g, r - g, top), g: H(l + g, r - g, mid), d: H(l + g, r - g, bot),
+      f: V(l, top + g, mid - g), b: V(r, top + g, mid - g),
+      e: V(l, mid + g, bot - g), c: V(r, mid + g, bot - g)
+    };
+  }
+
+  function buildVfdLayer(cls, count, width) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', cls);
+    svg.setAttribute('viewBox', `0 0 ${width} ${VFD_H}`);
+    svg.setAttribute('aria-hidden', 'true');
+    const grp = document.createElementNS(NS, 'g');
+    grp.setAttribute('transform', `matrix(1,0,${-VFD_SKEW},1,${VFD_H * VFD_SKEW},0)`);
+    for (let i = 0; i < count; i++) {
+      const bars = vfdDigitBars(i * VFD_PITCH);
+      for (const seg of SEVEN_SEG_ORDER) {
+        const poly = document.createElementNS(NS, 'polygon');
+        poly.setAttribute('points', bars[seg]);
+        poly.dataset.digit = String(i);
+        poly.dataset.seg = seg;
+        grp.appendChild(poly);
       }
     }
-    Array.from(el.children).forEach((digit, i) => {
-      const on = codes[i];
-      Array.from(digit.children).forEach((bar) => {
-        bar.classList.toggle('is-on', on.indexOf(bar.dataset.seg) !== -1);
-      });
+    svg.appendChild(grp);
+    return svg;
+  }
+
+  /** Light a VFD field with `text` (digits, '-' or ' '). */
+  function renderVfd(el, text, { entry: isEntry = false } = {}) {
+    if (!el) return;
+    const codes = sevenSeg(text);
+    if (Number(el.dataset.digits) !== codes.length) {
+      const width = (codes.length - 1) * VFD_PITCH + VFD_W + VFD_H * VFD_SKEW;
+      el.textContent = '';
+      el.dataset.digits = String(codes.length);
+      el.appendChild(buildVfdLayer('vfd-off', codes.length, width));
+      el.appendChild(buildVfdLayer('vfd-on', codes.length, width));
+    }
+    el.lastChild.querySelectorAll('polygon').forEach((poly) => {
+      const on = codes[Number(poly.dataset.digit)] || '';
+      poly.classList.toggle('on', on.indexOf(poly.dataset.seg) !== -1);
     });
+    el.classList.toggle('is-entry', isEntry);
   }
 
-  /**
-   * The daily quote on the same 7-segment module as the readouts (BC-1).
-   * Lines come from recipe.js wrapQuote, so the quote wraps identically in
-   * both formats; rows are rebuilt when the quote changes (once a day).
-   */
-  function setQuoteLed(lines) {
-    if (!bcQuoteLedEl) return;
-    // wrapQuote pads to the split-flap board's fixed row count; the LED
-    // module has no fixed rows, so trailing blanks are dropped instead of
-    // rendering as empty lines of ghost segments.
-    const rows = lines.slice();
-    while (rows.length > 1 && rows[rows.length - 1].trim() === '') rows.pop();
-    while (bcQuoteLedEl.childElementCount > rows.length) {
-      bcQuoteLedEl.removeChild(bcQuoteLedEl.lastChild);
+  function renderMeter(lit) {
+    if (!meterEl) return;
+    if (meterEl.childElementCount !== VFD_BARS) {
+      meterEl.textContent = '';
+      for (let i = 0; i < VFD_BARS; i++) meterEl.appendChild(document.createElement('i'));
     }
-    while (bcQuoteLedEl.childElementCount < rows.length) {
-      const row = document.createElement('div');
-      row.className = 'bc-led7-line';
-      bcQuoteLedEl.appendChild(row);
+    Array.from(meterEl.children).forEach((bar, i) => bar.classList.toggle('on', i < lit));
+  }
+
+  /** Printed fader scale: ticks every 5 g, numbers at 15/30/45/60 + max. */
+  function buildFaderScale() {
+    const ticksEl = document.getElementById('bc-scale-ticks');
+    const numsEl = document.getElementById('bc-scale-nums');
+    if (!ticksEl || !numsEl) return;
+    const pos = (g) => `${((g - SLIDER_MIN) / (SLIDER_MAX - SLIDER_MIN)) * 100}%`;
+    ticksEl.textContent = '';
+    numsEl.textContent = '';
+    const tick = (g, major) => {
+      const i = document.createElement('i');
+      if (major) i.className = 'major';
+      i.style.left = pos(g);
+      ticksEl.appendChild(i);
+    };
+    const num = (g) => {
+      const s = document.createElement('span');
+      s.textContent = String(g);
+      s.style.left = pos(g);
+      numsEl.appendChild(s);
+    };
+    for (let g = SLIDER_MIN; g < SLIDER_MAX; g += 5) {
+      const major = g % 15 === 0;
+      tick(g, major);
+      if (major && SLIDER_MAX - g >= 5) num(g);
     }
-    Array.from(bcQuoteLedEl.children).forEach((row, i) => renderLed(row, rows[i]));
-  }
-
-  /** Platter spin: a live readout of the mechanism - it turns while a new
-      dose is cascading through the display, then settles. */
-  function setPlatterSpinning(on) {
-    if (!platterEl) return;
-    platterEl.classList.toggle('is-spinning', Boolean(on));
-    platterEl.setAttribute('aria-label', on ? 'Platter spinning' : 'Platter stopped');
-  }
-
-  function pulsePlatter() {
-    if (!platterEl) return;
-    setPlatterSpinning(true);
-    clearTimeout(seekTimer);
-    seekTimer = setTimeout(() => setPlatterSpinning(false), 900);
+    tick(SLIDER_MAX, true);
+    num(SLIDER_MAX);
   }
 
   function renderHardware(grounds) {
     const r = recipeFor(grounds);
-    if (bcEntryEl) {
-      // The dose input uses the same 7-segment module as the strip, so the
-      // armed entry reads like the rest of the panel. While nothing is
-      // typed it shows the live dose.
-      const pending = entryToGrounds(entry, SLIDER_MIN, SLIDER_MAX);
-      renderLed(bcEntryEl, pad3(pending === null ? grounds : pending));
-    }
-    if (knobDoseEl) knobDoseEl.style.setProperty('--knob-angle', `${knobAngle(grounds, SLIDER_MIN, SLIDER_MAX)}deg`);
-    if (knobBatchEl && r.valid) knobBatchEl.style.setProperty('--knob-angle', `${knobAngle(r.total, 0, MAX_BATCH_GRAMS)}deg`);
-    // The carafe is this panel's level meter: it fills to the batch output
-    // against the max batch, hot brew on the bottom and ice on top.
-    if (carafeEl) {
-      const g = carafeFill(r.total, r.hot, MAX_BATCH_GRAMS);
-      carafeEl.style.setProperty('--fill-h', `${g.fill}%`);
-      carafeEl.style.setProperty('--hot-h', `${g.hot}%`);
-      carafeEl.setAttribute('aria-label', r.valid
-        ? `Batch gauge: ${r.total} ml total of ${MAX_BATCH_GRAMS} ml maximum, ${r.hot} ml hot and ${r.ice} ml ice`
-        : 'Batch gauge: no batch');
-    }
-    // LED strip fields — the dose is what the pad is arming, the rest is the
-    // batch that dose produces. '-' keeps an unusable field honest.
-    renderLed(ledFields.dose, pad3(grounds));
-    renderLed(ledFields.hot, r.valid ? pad3(r.hot) : '---');
-    renderLed(ledFields.ice, r.valid ? pad3(r.ice) : '---');
-    renderLed(ledFields.totl, r.valid ? (r.total >= 1000 ? String(r.total) : pad3(r.total)) : '---');
-    renderLed(ledFields.batch, r.valid
-      ? pad3(Math.round((r.total / MAX_BATCH_GRAMS) * 100))
-      : '---');
+    // While digits are being typed the DOSE window shows the entry
+    // (right-aligned, blinking); otherwise it shows the live dose.
+    if (entry) renderVfd(vfdFields.dose, entry.padStart(3, ' '), { entry: true });
+    else renderVfd(vfdFields.dose, pad3(grounds));
+    renderVfd(vfdFields.hot, r.valid ? pad3(r.hot) : '---');
+    renderVfd(vfdFields.ice, r.valid ? pad3(r.ice) : '---');
+    renderVfd(vfdFields.totl, r.valid ? (r.total >= 1000 ? String(r.total) : pad3(r.total)) : '---');
+    renderMeter(r.valid ? batchBars(r.total, MAX_BATCH_GRAMS, VFD_BARS) : 0);
   }
 
   // Single source of truth for dose changes: the slider stays the
@@ -591,7 +592,6 @@
     currentGrounds = v;
     calculate();
     flushBoard();
-    pulsePlatter();
   }
 
   function commitEntry() {
@@ -610,19 +610,16 @@
     }
     switch (btn.dataset.bcFn) {
       case 'enter':
-      case 'ok':
         commitEntry();
         break;
       case 'clr':
         entry = '';
         renderHardware(currentGrounds);
         break;
-      case 'stop':
+      case 'dec':
+      case 'inc':
         entry = '';
-        playing = false;
-        clearTimeout(seekTimer);
-        setPlatterSpinning(false);
-        renderHardware(currentGrounds);
+        setGrounds(stepGrounds(currentGrounds, btn.dataset.bcFn === 'inc' ? 1 : -1, SLIDER_MIN, SLIDER_MAX));
         break;
       case 'toc':
         entry = '';
@@ -716,7 +713,6 @@
     setQuoteSource(today.source);
     applyRecipe(grounds);
     setQuoteBoard(wrapQuote(today.text));
-    setQuoteLed(wrapQuote(today.text));
     if (quoteSummaryEl) quoteSummaryEl.textContent = today.text;
   }
 
@@ -754,5 +750,6 @@
   groundsSlider.addEventListener('change', flushBoard);
   setTheme(readSavedTheme() || document.documentElement.dataset.theme, { persist: false });
   updateSliderTrack(currentGrounds);
+  buildFaderScale();
   runResetAnimation();
 })();
