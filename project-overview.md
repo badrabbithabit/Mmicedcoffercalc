@@ -27,11 +27,11 @@ The PWA (HTML/CSS/JS) is the source of truth for all business logic. The Swift a
 - **Hard-coded Japanese Iced Coffee recipe** (researched standard):
   - Total ratio **1:15** (grounds : total liquid, ice included)
   - **60% hot water / 40% ice** split — hot water brews a ~1:9 concentrate, melted ice dilutes it back to 1:15
-  - Only **grounds** (15–60g slider) is user-adjustable; ratio and ice split are constants in `app.js` with no UI controls
+  - Only **grounds** (15–84g slider) is user-adjustable; ratio and ice split are constants in `app.js` with no UI controls
 - **Ratio Calculation:** `total_water = grounds * 15`
 - **Ice Split:** `hot = total_water * 0.60`, `ice = total_water * 0.40` (always on)
 - **Units:** Liter ↔ US Cup conversion via 4.22675
-- **Maximum Batch:** Warning when total output > 1000g
+- **Maximum Batch:** Warning when total output > 1250g (1.25 L KBG non-insulated carafe)
 
 ## Future Extensions
 - Coffee recipe pre-sets (Japanese iced, cold brew, americano, pourover)

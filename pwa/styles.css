@@ -518,7 +518,7 @@ body {
  *   · phone-order keypad: light number keys, dark function keys
  *     (CLR, -1, +1, DEFAULT 30) and a wide orange ENTER
  *   · the slider survives as the DOSE FADER: dark slot, orange cap,
- *     printed 15-67 g scale
+ *     printed 15-84 g scale
  *   · no daily quote in this theme
  *
  * The split-flap theme is untouched: BC-1-only chrome is display:none
@@ -706,7 +706,7 @@ html[data-theme="ep-bc1"] .vfd-on {
 html[data-theme="ep-bc1"] .bc-digits.is-entry .vfd-on { animation: bc-entry-blink 1s step-end infinite; }
 @keyframes bc-entry-blink { 50% { opacity: 0.3; } }
 
-/* BATCH bar meter: fills bottom-up with the batch against 1 L */
+/* BATCH bar meter: fills bottom-up with the batch against 1.25 L */
 html[data-theme="ep-bc1"] .bc-meter {
   flex: 1;
   flex-direction: column-reverse;

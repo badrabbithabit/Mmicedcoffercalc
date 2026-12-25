@@ -7,7 +7,7 @@
     flipboard-summary       → sr-only live text read by screen readers
     quote-board / quote-grid → daily quote board (second board, below)
     grounds-display     → current grounds value (bottom card)
-   grounds-slider      → grounds input (15-60g) — the only user input
+   grounds-slider      → grounds input (15-84g) — the only user input
    warning / warning-text → max-batch warning (hidden unless triggered)
 
   ── EP/BC-1 chassis (data-theme="ep-bc1") ───────────────────────
@@ -23,7 +23,7 @@
                     CLR / -1 / +1 / DEFAULT 30 / ENTER. Typed digits show in
                     the DOSE window until ENTER.
    .controls      → the slider, restyled as the DOSE FADER with a printed
-                    15-67 g scale (.bc-scale)
+                    15-84 g scale (.bc-scale)
    The daily quote is hidden in this theme.
    QA: append ?theme=ep-bc1 to force a theme without localStorage.
 -->
@@ -58,7 +58,7 @@
       } catch (_) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=1.2.0">
+  <link rel="stylesheet" href="styles.css?v=1.2.1">
 </head>
 <body>
   <div class="app">
@@ -129,7 +129,7 @@
 
     <!-- ══ EP/BC-1 DOSE PAD — phone-order keypad; the fader below mirrors it ══ -->
     <section class="bc-pad" aria-label="Grounds dose pad">
-      <span class="bc-silk">SET DOSE<em>15 – 67 g</em></span>
+      <span class="bc-silk">SET DOSE<em>15 – 84 g</em></span>
       <div class="bc-keypad" role="group" aria-label="Grounds entry keypad">
         <button type="button" class="bc-key" data-bc-digit="1">1</button>
         <button type="button" class="bc-key" data-bc-digit="2">2</button>
@@ -162,7 +162,7 @@
         id="grounds-slider"
         class="slider"
         min="15"
-        max="67"
+        max="84"
         step="1"
         value="30"
         aria-label="Coffee grounds in grams"
@@ -174,7 +174,7 @@
       </div>
       <div class="slider-ranges">
         <span>15 g</span>
-        <span>67 g</span>
+        <span>84 g</span>
       </div>
 
       <div class="warning" id="warning" hidden>
@@ -189,10 +189,10 @@
 
   </div>
 
-  <script src="version.js?v=1.2.0"></script>
-  <script src="recipe.js?v=1.2.0"></script>
-  <script src="themes.js?v=1.2.0"></script>
-  <script src="app.js?v=1.2.0"></script>
+  <script src="version.js?v=1.2.1"></script>
+  <script src="recipe.js?v=1.2.1"></script>
+  <script src="themes.js?v=1.2.1"></script>
+  <script src="app.js?v=1.2.1"></script>
 
   <!-- Update-available banner (filled by the update check in app.js) -->
   <div id="update-banner" class="update-banner" hidden>

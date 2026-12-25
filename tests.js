@@ -49,7 +49,7 @@ console.log('recipe.js — shared logic (the code app.js ships)');
 test('constants match the hard-coded recipe', () => {
   assert.strictEqual(BREW_RATIO, 15);
   assert.strictEqual(ICE_PERCENT, 40);
-  assert.strictEqual(MAX_BATCH_GRAMS, 1000);
+  assert.strictEqual(MAX_BATCH_GRAMS, 1250);
   assert.strictEqual(COLS, 11);
   assert.strictEqual(ROWS, 4);
 });
@@ -86,12 +86,12 @@ test('66g → 594/396/990, no warning', () => {
   assert.strictEqual(r.warning, false);
 });
 
-test('67g (max slider, 1 L) → 603/402/1005, warning true (1L cap)', () => {
+test('67g → 603/402/1005, no warning (under the 1.25 L cap)', () => {
   const r = recipeFor(67);
   assert.strictEqual(r.hot, 603);
   assert.strictEqual(r.ice, 402);
   assert.strictEqual(r.total, 1005);
-  assert.strictEqual(r.warning, true);
+  assert.strictEqual(r.warning, false);
 });
 
 test('15g (min slider) → 135/90/225', () => {
@@ -101,9 +101,19 @@ test('15g (min slider) → 135/90/225', () => {
   assert.strictEqual(r.total, 225);
 });
 
-test('70g → 1050 total, warning true (1L cap)', () => {
-  const r = recipeFor(70);
-  assert.strictEqual(r.total, 1050);
+test('83g → 747/498/1245, no warning (largest dose under the cap)', () => {
+  const r = recipeFor(83);
+  assert.strictEqual(r.hot, 747);
+  assert.strictEqual(r.ice, 498);
+  assert.strictEqual(r.total, 1245);
+  assert.strictEqual(r.warning, false);
+});
+
+test('84g (max slider, 1.25 L) → 756/504/1260, warning true (1.25L cap)', () => {
+  const r = recipeFor(84);
+  assert.strictEqual(r.hot, 756);
+  assert.strictEqual(r.ice, 504);
+  assert.strictEqual(r.total, 1260);
   assert.strictEqual(r.warning, true);
 });
 
@@ -147,7 +157,7 @@ test('TOTL row: 4-char label, U+1F964, 3-unit value + ㎖ unit', () => {
 });
 
 test('all board lines fit 11 columns (no truncation)', () => {
-  for (const g of [15, 20, 30, 40, 60, 66, 67]) {
+  for (const g of [15, 20, 30, 40, 60, 67, 83, 84]) {
     for (const line of boardLines(g)) {
       assert.ok(Array.from(line).length <= COLS, `line too wide: ${line}`);
     }
@@ -173,7 +183,7 @@ test('long quote → truncated with ellipsis on final line', () => {
 });
 
 test('layout: every board line is exactly 11 cells, gap columns blank', () => {
-  for (const g of [15, 22, 30, 45, 60, 66, 67]) {
+  for (const g of [15, 22, 30, 45, 60, 67, 83, 84]) {
     for (const line of boardLines(g)) {
       const cells = justifyLine(line);
       assert.strictEqual(cells.length, COLS, line);
@@ -257,10 +267,10 @@ test('getTheme returns valid metadata for every theme', () => {
   }
 });
 
-test('vuLevelFor maps grounds 15..67 to 1..6 and handles out-of-range / invalid', () => {
+test('vuLevelFor maps grounds 15..84 to 1..6 and handles out-of-range / invalid', () => {
   assert.strictEqual(vuLevelFor(15), 1);
   assert.strictEqual(vuLevelFor(30), 2);
-  assert.strictEqual(vuLevelFor(67), 6);
+  assert.strictEqual(vuLevelFor(84), 6);
   assert.strictEqual(vuLevelFor(5), 1);
   assert.strictEqual(vuLevelFor(90), 6);
   for (const bad of [0, -5, NaN, undefined]) {
@@ -322,13 +332,13 @@ test('themes.sevenSeg lights the correct bars', () => {
   assert.deepStrictEqual(T.sevenSeg('450'), ['bcfg', 'acdfg', 'abcdef']);
 });
 
-test('batchBars lights the BATCH meter against the 1 L max', () => {
-  assert.strictEqual(T.batchBars(450, 1000, 8), 4);   // 30 g default
-  assert.strictEqual(T.batchBars(225, 1000, 8), 2);   // 15 g minimum
-  assert.strictEqual(T.batchBars(1000, 1000, 8), 8);
-  assert.strictEqual(T.batchBars(1005, 1000, 8), 8);  // over-batch pins full
-  assert.strictEqual(T.batchBars(10, 1000, 8), 1);    // any real batch shows
-  for (const bad of [[0, 1000], [-5, 1000], [NaN, 1000], [500, 0], [500, 1000, 0]]) {
+test('batchBars lights the BATCH meter against the 1.25 L max', () => {
+  assert.strictEqual(T.batchBars(450, 1250, 8), 3);   // 30 g default
+  assert.strictEqual(T.batchBars(225, 1250, 8), 1);   // 15 g minimum
+  assert.strictEqual(T.batchBars(1250, 1250, 8), 8);
+  assert.strictEqual(T.batchBars(1260, 1250, 8), 8);  // over-batch pins full
+  assert.strictEqual(T.batchBars(10, 1250, 8), 1);    // any real batch shows
+  for (const bad of [[0, 1250], [-5, 1250], [NaN, 1250], [500, 0], [500, 1250, 0]]) {
     assert.strictEqual(T.batchBars(...bad), 0);
   }
 });

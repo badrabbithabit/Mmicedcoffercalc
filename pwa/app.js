@@ -401,7 +401,7 @@
 
   currentGrounds = parseInt(groundsSlider.value, 10) || 30;
   const SLIDER_MIN = parseInt(groundsSlider.min, 10) || 15;
-  const SLIDER_MAX = parseInt(groundsSlider.max, 10) || 67;
+  const SLIDER_MAX = parseInt(groundsSlider.max, 10) || 84;
 
   // Col 1-4 of every recipe row is the printed label (justifyLine pads a
   // 5-wide label field; col 5 is the gap). BC-1 prints them, never lights them.
@@ -543,7 +543,7 @@
     Array.from(meterEl.children).forEach((bar, i) => bar.classList.toggle('on', i < lit));
   }
 
-  /** Printed fader scale: ticks every 5 g, numbers at 15/30/45/60 + max. */
+  /** Printed fader scale: ticks every 5 g, numbers every 15 g + max. */
   function buildFaderScale() {
     const ticksEl = document.getElementById('bc-scale-ticks');
     const numsEl = document.getElementById('bc-scale-nums');
@@ -678,7 +678,7 @@
     const r = recipeFor(grounds);
     groundsDisplay.textContent = r.valid ? `${grounds} g` : '—';
     warningEl.hidden = !(r.valid && r.warning);
-    warningText.textContent = 'Total exceeds 1 L max batch. Reduce grounds.';
+    warningText.textContent = 'Total exceeds 1.25 L max batch. Reduce grounds.';
     if (!r.valid) return;
 
     // Debounce the flipboard: slider input fires on every tick while

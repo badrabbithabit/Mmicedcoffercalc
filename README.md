@@ -62,14 +62,14 @@ coffee-calculator/
 ## How It Works
 
 ### Hard-Coded Recipe (Japanese Iced Coffee)
-Only the **grounds** amount is adjustable (15–60g slider). Everything else is locked
+Only the **grounds** amount is adjustable (15–84g slider). Everything else is locked
 to the researched Japanese iced coffee standard, so the app can never be misconfigured:
 
 | Setting | Value | Where |
 |---------|-------|-------|
 | Total ratio | **1:15** (grounds : total liquid) | `BREW_RATIO` in `pwa/recipe.js` |
 | Hot : Ice split | **60% : 40%** | `ICE_PERCENT` in `pwa/recipe.js` |
-| Max Batch | 1000g (1L) | `MAX_BATCH_GRAMS` in `pwa/recipe.js` — warns when exceeded (slider max 60g → 900g, so the warning is a safety net, not reachable from the UI) |
+| Max Batch | 1250g (1.25L) | `MAX_BATCH_GRAMS` in `pwa/recipe.js` — the Moccamaster KBG (non-insulated) carafe/reservoir capacity, 1.25 L / 40 oz; warns when exceeded (slider max 84g → 1260g, so the warning is reachable at the top of the slider) |
 
 Sources: Online Coffee Guide ("keep total ratio near 1:15, put about 40% of the
 water in the server as ice"), Complete Home Barista (1:15–1:16 total), Barista At Home (1:15 total, ⅔ hot / ⅓ ice),
@@ -78,7 +78,7 @@ the same 3:1 hot:ice math).
 
 ### Data Flow
 ```
-Grounds Slider (15-60g) ──▶ calculate() ──▶ applyRecipe() ──▶ DOM + flipboard
+Grounds Slider (15-84g) ──▶ calculate() ──▶ applyRecipe() ──▶ DOM + flipboard
   (the only input)            (app.js)       recipe.js math      (140ms debounce)
 ```
 
@@ -99,7 +99,7 @@ ice      = totalWater × 0.40
 totalOutput = hotWater + ice   // = totalWater
 
 // 4. Max batch constraint
-warning = totalOutput > 1000   // 1L max
+warning = totalOutput > 1250   // 1.25L max (KBG non-insulated carafe)
 ```
 
 ### Example Calculation (30g grounds, hard-coded recipe)
@@ -211,7 +211,7 @@ All in an IIFE — zero global pollution.
 node tests.js
 ```
 `tests.js` imports `pwa/recipe.js` directly (no re-implementation) and covers:
-the ratio math (all slider bounds + 1L warning + invalid inputs), the 4-row
+the ratio math (all slider bounds + 1.25L warning + invalid inputs), the 4-row
 board layout (label/gap/glyph/value/unit positions), and quote wrapping.
 
 ## Adding New Features

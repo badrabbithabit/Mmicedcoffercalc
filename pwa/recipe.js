@@ -30,7 +30,9 @@
   // ── Formula constants ────────────────────────────────────────
   const BREW_RATIO = 15;    // 1:15 total liquid per gram of grounds
   const ICE_PERCENT = 40;   // 40% ice / 60% hot water split
-  const MAX_BATCH_GRAMS = 1000;
+  // Moccamaster KBG (non-insulated, glass carafe) capacity: 1.25 L /
+  // 40 oz reservoir + carafe → 1250 g max total output.
+  const MAX_BATCH_GRAMS = 1250;
 
   // Board layout shared by the PWA and the tests.
   const COLS = 11;

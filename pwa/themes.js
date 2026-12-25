@@ -68,14 +68,14 @@
   const ENTRY_MAX_DIGITS = 3;
 
   /** Round to an integer inside [min..max]; invalid input falls back to min. */
-  function clampGrounds(value, min = 15, max = 67) {
+  function clampGrounds(value, min = 15, max = 84) {
     const n = Math.round(Number(value));
     if (!Number.isFinite(n)) return min;
     return Math.min(max, Math.max(min, n));
   }
 
   /** Step a dose by delta; with wrap the ends fold back into range. */
-  function stepGrounds(value, delta, min = 15, max = 67, wrap = false) {
+  function stepGrounds(value, delta, min = 15, max = 84, wrap = false) {
     let n = clampGrounds(value, min, max) + Math.round(delta);
     if (wrap) {
       if (n > max) n = min + (n - max) - 1;
@@ -95,7 +95,7 @@
   }
 
   /** Entry buffer -> dose clamped into [min..max]; null when empty/garbage. */
-  function entryToGrounds(entry, min = 15, max = 67) {
+  function entryToGrounds(entry, min = 15, max = 84) {
     const s = String(entry == null ? '' : entry).trim();
     if (!/^[0-9]+$/.test(s)) return null;
     return clampGrounds(parseInt(s, 10), min, max);
@@ -146,7 +146,7 @@
   }
 
   /** Map grounds weight (min..max) to an integer VU bar count (1..bars, or 0 if invalid). */
-  function vuLevelFor(grounds, bars = VU_BARS, min = 15, max = 67) {
+  function vuLevelFor(grounds, bars = VU_BARS, min = 15, max = 84) {
     if (!Number.isFinite(grounds) || grounds <= 0 || !Number.isFinite(bars) || bars < 1) {
       return 0;
     }
